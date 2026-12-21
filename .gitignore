@@ -1,0 +1,17 @@
+.env*
+.openai/
+node_modules/
+__pycache__/
+*.pyc
+*.webp
+*.jpg
+*.jpeg
+*.zip
+Harakat-*.json
+Harakat_Audit*
+dist/check/[0-9]*.json
+cache/
+audit/
+raw/
+.venv/
+.DS_Store
