@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f38">
+<title>مصحف المعلّم | التسميع</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="harakat.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="cap">
+  <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M22 16Q14 10 5 12V32Q14 30 22 36Q30 30 39 32V12Q30 10 22 16V36M10 17Q14 17 18 20M26 20Q30 17 34 17M10 23Q14 23 18 26M26 26Q30 23 34 23"/><path d="M22 2L26 7 22 12 18 7Z" fill="currentColor"/></g></svg><h1>مصحف المعلّم</h1></div>
+  <div class="account">
+  <label class="student"><span id="avatar">ع</span><select id="kid" aria-label="الطالب"><option>عبدالرحمن</option><option>محمد</option><option>عبدالله</option></select><i data-icon="down"></i></label>
+  <button id="role"><i data-icon="user"></i><span>عرض الطالب</span></button></div>
+</div></header>
+<main>
+<aside>
+ <section class="panel" id="toolPanel">
+   <div class="sidehead"><h2>أدوات التصحيح</h2><button class="icon" id="help" aria-label="طريقة الاستخدام"><i data-icon="help"></i></button></div>
+   <button id="wordFirst"><i data-icon="pointer"></i>اختر الكلمة أولًا<i data-icon="check"></i></button>
+   <div id="tools"></div>
+   <p id="guide">المس كلمة في المصحف لتحديد الخطأ، أو اختر أداة لتثبيتها.</p>
+ </section>
+ <section class="panel" id="recent">
+   <div class="sidehead"><h2>سجلّ الوجه</h2><span id="total"></span></div>
+   <div id="latest"></div>
+   <button id="viewLog" class="link">عرض السجلّ <i data-icon="left"></i></button>
+ </section>
+ <div class="sidefoot"><span id="saved"></span><button id="more" class="link">عن النسخة</button></div>
+</aside>
+<div id="workspace">
+ <div class="reviewNav"><a href="review.html" id="inspect">مراجعة الحركات <span>٦٠٤ صفحات</span></a></div>
+ <nav>
+   <div class="tabs"><button id="p381">النمل <span>٣٨١</span></button><button id="p484">الشورى <span>٤٨٤</span></button></div>
+   <div class="actions">
+    <button id="undo" class="icon" title="تراجع" aria-label="تراجع"><i data-icon="undo"></i>تراجع</button>
+    <button id="redo" class="icon" title="إعادة" aria-label="إعادة"><i data-icon="redo"></i>إعادة</button>
+    <button id="toggle" class="icon" title="إخفاء العلامات" aria-label="إخفاء العلامات"><i data-icon="eye"></i></button>
+    <button id="mobileLog" class="icon" aria-label="سجلّ الوجه"><i data-icon="history"></i>السجلّ<em id="counter"></em></button>
+    <button id="mobileMore" class="icon" aria-label="عن النسخة"><i data-icon="more"></i></button>
+   </div>
+ </nav>
+ <div id="paper">
+   <div class="folio"><span id="sura"></span><span id="weak" hidden>وجه ضعيف</span><span id="juz"></span></div>
+   <div class="frame"><div id="page" aria-label="صفحة المصحف"><div class="waiting">جارٍ فتح المصحف…</div></div></div>
+   <div class="tail"><i></i><span id="pageNo"></span><i></i></div>
+ </div>
+ <p class="bottomhint" id="bottomhint"></p>
+</div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-labelledby="dialogTitle">
+ <div class="dialogTop"><button id="back" class="icon" aria-label="رجوع"><i data-icon="right"></i></button><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="إغلاق"><i data-icon="x"></i></button></div>
+ <div id="content"></div>
+</dialog>
+</body></html>

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f38">
+<title>مراجعة الحركات | مصحف المعلّم</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="review.css">
+<script defer src="harakat.js"></script>
+<script defer src="review.js"></script>
+<header><div class="cap"><a href="index.html">→ التسميع</a><h1>مراجعة الحركات</h1><button id="files">حفظ ونقل</button></div></header>
+<div class="wrap">
+ <section class="track">
+  <div class="bar"><strong id="rate">تحميل قائمة المراجعة…</strong><button id="info">كيف أراجع؟</button></div>
+  <progress id="progress" max="1887" value="0"></progress>
+  <div class="bar brief"><span id="details"></span><button id="nextOpen">أول صفحة متبقّية ←</button></div>
+ </section>
+ <div class="bar pageControl">
+  <button id="prev" aria-label="الصفحة السابقة">→</button>
+  <form id="jump"><label for="pageInput">الصفحة</label> <input id="pageInput" value="1" maxlength="3" inputmode="numeric" autocomplete="off"> <span>من ٦٠٤</span><button type="submit">اذهب</button></form>
+  <button id="next" aria-label="الصفحة التالية">←</button>
+ </div>
+ <div id="error" role="alert"></div>
+ <div class="deck">
+  <section class="list panel">
+    <div class="bar"><h2>كلمات الصفحة</h2><span id="count"></span></div>
+    <div id="words"></div>
+    <label class="sample"><input type="checkbox" id="sample">إظهار عيّنة إضافية من الكلمات المجتازة</label>
+  </section>
+  <section class="panel edit" id="card" hidden>
+    <div class="bar"><strong id="where"></strong><span id="type"></span></div>
+    <div class="bar small"><span id="ref"></span><span id="state"></span></div>
+    <div id="art"></div>
+    <div id="tip"></div>
+    <div id="options"></div>
+    <div id="finePair" hidden></div>
+    <div id="adjust" hidden>
+     <div id="axes">
+      <div><button data-axis="width" data-dir="-1" aria-label="تقليل العرض">−</button><span>العرض</span><button data-axis="width" data-dir="1" aria-label="زيادة العرض">+</button></div>
+      <div><button data-axis="height" data-dir="-1" aria-label="تقليل الارتفاع">−</button><span>الارتفاع</span><button data-axis="height" data-dir="1" aria-label="زيادة الارتفاع">+</button></div>
+     </div>
+     <div id="shapeActions">
+      <button id="redraw" aria-pressed="false">إعادة الرسم</button>
+      <button id="suggestion">استعادة المقترح</button>
+      <button id="reset">تراجع</button>
+     </div>
+    </div>
+    <p class="small" id="special" hidden></p>
+    <textarea id="note" aria-label="ملاحظة للمراجعة" rows="1" maxlength="300" placeholder="ملاحظة للمراجعة (اختياري)"></textarea>
+    <div class="bar decisions"><button id="accept" class="primary">المواضع صحيحة</button><button id="later">تأجيل</button></div>
+    <div class="bar foot"><button id="undoCheck">إلغاء القرار</button><button id="nextItem">الكلمة التالية ←</button></div>
+  </section>
+  <section class="panel" id="empty" hidden>لم يحدّد الفحص كلمات للمراجعة في هذه الصفحة. يمكنك عرض العيّنة الإضافية أو الانتقال إلى الصفحة التالية.</section>
+ </div>
+ <p class="notice">المراجعة خاصة بمواضع الدوائر، ولا تغيّر نصّ المصحف أو سجلّ الطالب. تُحفظ القرارات في هذا المتصفّح. صدّر نسخة احتياطية من «حفظ ونقل».</p>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="helpDialog">
+ <div class="dialogTop"><h2>المراجعة أثناء الختمة</h2><button data-close>إغلاق ×</button></div>
+ <ol><li>اكتب رقم الوجه الذي تقرؤه واضغط «اذهب». تظهر الكلمات المحدّدة بحسب ترتيبها.</li>
+ <li>قارن الكلمة بمصحفك. اختر اسم الحركة لتتأكد أن الدائرة الملوّنة تخصّها. تُحدَّد الشدّة وحركتها معًا، وكذلك الألف الصغيرة والمدّ فوقها. إذا كانت الكسرة أسفل الحرف يضيء الموضعان معًا. راجع جميع الدوائر قبل الاعتماد.</li>
+ <li>لنقل دائرة أو استكمال موضع ناقص، اختر اسم العلامة ثم المس موضعها الصحيح على الكلمة. يمكنك سحبها وتعديل العرض والارتفاع كلًّا على حدة. اختر «إعادة الرسم» واسحب من زاوية إلى الزاوية المقابلة حول الحركة، أو المس مركزها لوضع دائرة جديدة. يعيد «استعادة المقترح» الحركة المحددة وحدها إلى موضعها المقترح. تتحرّك العلامتان معًا، ويمكنك اختيار «ضبط جزء واحد» عند الحاجة.</li>
+ <li>اعتمد المواضع أو احفظ التصحيح. إذا لم تتطابق الكلمة أو التبس عليك شيء فاكتب ملاحظة واضغط «تأجيل». يمكنك الرجوع إلى أي قرار وإلغائه.</li></ol>
+ <h3>ما الذي حدّده الفحص؟</h3>
+ <p>اختلف عدد الأشكال عن المتوقع أو تعذّرت المطابقة في ١٬٧٧٨ موضعًا. أضفنا ١٠٩ مواضع أخرى لعلامات قليلة الورود. وقدّمنا اقتراحات للدوائر عند الإمكان. بقيت ٣٢٥ كلمة فيها علامة واحدة على الأقل تحتاج إلى تحديد يدوي. لا يلزم وضع دائرة على خطّ السجدة. مطابقة العدد لا تضمن صحّة المكان.</p>
+ <p>تتيح العيّنة الاختيارية فحص كلمة إضافية من كل وجه. لا تدخل في عدّاد المراجعة. يعرض النموذج كلمات منفردة، وقد لا تظهر علامة الوقف المجاورة. الهمزات وعلامات الوقف خارج نطاق هذا الفحص.</p>
+</dialog>
+<dialog id="fileDialog">
+ <div class="dialogTop"><h2>حفظ المراجعة ونقلها</h2><button data-close>إغلاق ×</button></div>
+ <p id="backupSummary"></p><button class="primary" id="export">تصدير قرارات المراجعة (JSON)</button>
+ <p>يشمل الملف الملاحظات والمواضع المصحّحة ورقم الصفحة. يمكنك إرساله في المحادثة لدمج التصحيحات لاحقًا. لا يحتوي على بيانات الطلاب.</p>
+ <label id="pickFile">استيراد ملف مراجعة<input id="import" type="file" accept=".json,application/json"></label>
+ <p>لاستكمال الختمة على جهاز آخر، استورد الملف فيه. تُضاف القرارات الغائبة فقط وتُحفظ القرارات الموجودة على هذا الجهاز.</p>
+ <div id="fileResult" role="status"></div>
+</dialog>
+</html>
