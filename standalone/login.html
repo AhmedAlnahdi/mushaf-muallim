@@ -1,0 +1,28 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مصحف المعلّم | الدخول</title>
+<style>
+@font-face{font-family:arabic;src:url(/Regular.woff2)}
+body{margin:0;display:grid;place-items:center;min-height:100svh;background:#f5f6f1;color:#103f38;font:17px/1.7 arabic,sans-serif}
+form{width:min(390px,90vw);border-radius:24px;overflow:hidden;background:white;box-shadow:0 18px 60px #103f3814}
+h1{background:url(/rosette.svg) left center/200px no-repeat,#103f38;color:white;padding:36px 24px;margin:0;font-size:28px}
+section{padding:24px}input,button{font:inherit;width:100%;padding:12px;border-radius:12px;box-sizing:border-box;border:1px solid #cddbd5;margin:8px 0}
+button{color:white;background:#136353;cursor:pointer}small{display:block;color:#536860}output{display:block;color:#972b19}
+</style>
+<form><h1>مصحف المعلّم</h1><section>
+<label>رمز الدخول الخاص بك<input name="code" type="password" dir="ltr" autocomplete="current-password" required></label>
+<button>دخول</button><output role="alert"></output><small>إذا كنت المعلّم الثاني، اطلب رمزك من صاحب المصحف.</small>
+</section></form>
+<script>
+const form=document.querySelector('form');
+form.onsubmit=async e=>{
+ e.preventDefault();form.querySelector('button').disabled=true;
+ let msg='تعذّر الاتصال. حاول مرة أخرى.';
+ try{
+  const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:form.elements.code.value.trim()})});
+  if(r.ok){form.reset();location.replace('/');return}
+  if(r.status===401)msg='رمز الدخول غير صحيح أو أُلغي.';
+  if(r.status===429)msg='انتظر دقيقة ثم حاول مرة أخرى.';
+ }catch{}
+ form.querySelector('output').textContent=msg;
+ form.querySelector('button').disabled=false;
+};
+</script></html>

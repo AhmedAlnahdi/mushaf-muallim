@@ -1,0 +1,17 @@
+{
+  "name": "standalone",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node local-test.mjs",
+    "build": "node build.mjs",
+    "deploy": "node deploy.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "private": true
+}

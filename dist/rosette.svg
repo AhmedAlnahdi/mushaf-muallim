@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-180 -180 360 360" fill="none" stroke="#eac783" stroke-width=".8">
+<defs>
+<g id="tile"><path d="M0 -14L28 -68 0 -134 -28 -68Z M0 -42L18 -68 0 -108 -18 -68Z M-28 -68L0 -174 28 -68M0 -134L46 -111 28 -68"/></g>
+<g id="pair"><use href="#tile"/><use href="#tile" transform="rotate(45)"/></g>
+<g id="quad"><use href="#pair"/><use href="#pair" transform="rotate(90)"/></g>
+</defs><use href="#quad"/><use href="#quad" transform="rotate(180)"/>
+</svg>

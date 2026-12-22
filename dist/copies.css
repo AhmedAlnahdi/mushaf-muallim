@@ -1,0 +1,86 @@
+.dashboard{background:#f5f6f1}
+.dashboard>header,.dashboard>main,#studentsLink,#markedPages,#copyName,.studentCopy .cap .brand,.studentCopy .account,.studentCopy #debug,.studentCopy #inspect{display:none}
+#circle .wrap{width:min(980px,94%);margin:auto}
+.mast{background:white;border-bottom:1px solid #e1e6dc;padding-top:env(safe-area-inset-top)}
+.mast .wrap,.copy,.pageIndex button{display:flex;align-items:center}
+.mast .wrap{height:72px;justify-content:space-between}
+.mast .brand svg{color:#b18b4b}
+.mast a{font-weight:bold;text-decoration:none;padding:7px 14px;border:1px solid #dce5dc;border-radius:12px}
+.libraryTitle{background:url("rosette.svg") 7% center / 280px no-repeat,linear-gradient(110deg,#196053,#103f38 74%);color:white;margin:22px 0;padding:24px 32px;border-radius:20px}
+.libraryTitle h1{font-size:34px}
+.libraryTitle p{color:#deeadf}
+.shelf{border:1px solid #e0e6dc;border-radius:19px;padding:20px 22px;background:white;box-shadow:0 4px 12px #1e452706}
+#rosterSearch{width:100%;padding:10px 14px;border-radius:10px;margin-bottom:14px;border:1px solid #dbe2dc;background:#fafbf8;font-size:16px}
+#roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.copy,.pageIndex button{gap:12px;padding:14px 4px;border-top:1px solid #eaf0ea;color:var(--ink);text-decoration:none;width:100%;font-size:16px;justify-content:flex-start}
+.copy:hover,.pageIndex button:hover{background:#f5faf7}
+.copy span,.pageIndex b{margin-left:auto}
+.copy small,.pageIndex small,.device{display:block;color:#64756c;font-size:12px}
+.copy i:first-child{background:#e8f3ed;color:#176451;border-radius:12px;padding:12px}
+.copy .marked{color:#895912;background:#fbf2dc;border-radius:14px;padding:3px 9px}
+.copy i:last-child{color:#87988c}
+.device{text-align:center;padding:16px}
+.studentCopy #studentsLink,.studentCopy #markedPages{display:flex;align-items:center;gap:4px;color:white;text-decoration:none;padding:6px}
+.studentCopy #markedPages{background:#efdaa9;color:#133f35;font-weight:bold;padding-inline:10px}
+.studentCopy #copyName{display:block;font-weight:bold;font-size:17px}
+@media(max-width:780px){
+ .mast .wrap{height:58px}
+ .mast .brand{gap:6px}
+ .mast .brand svg{width:30px}
+ .mast h1{font-size:23px}
+ .libraryTitle{margin:12px 0;padding:16px;border-radius:14px;background-position:-70px center,center;background-size:185px,cover}
+ .libraryTitle h1{font-size:27px}
+ .libraryTitle p{font-size:12px}
+ .shelf{padding:12px}
+ #roster{grid-template-columns:1fr}
+ .copy{gap:8px;font-size:15px;padding:12px 0}
+ .copy i:first-child{padding:10px}
+ .copy small{font-size:11px}
+ .studentCopy #studentsLink,.studentCopy #markedPages,.studentCopy #compactMenu{font-size:12px;padding:6px 4px}
+ .studentCopy #copyName{font-size:14px}
+}
+@media(max-width:365px){
+ .studentCopy #studentsLink i,.studentCopy #markedPages i{display:none}
+ .studentCopy #copyName{font-size:12px}
+ .copy{gap:4px;font-size:14px}
+ .copy .marked{padding-inline:5px}
+ .libraryTitle{background-position:-97px center,center}
+}
+.connected #copyName{text-align:center;line-height:1.25}
+#syncState{display:block;font-size:11px;color:#f9e8be}
+.rosterBar,.studentRow{display:flex;align-items:center;gap:10px}
+.rosterBar{margin-bottom:12px}
+#circle #rosterSearch{margin:0;min-width:0;flex:1}
+#addStudent{color:white;background:var(--green);padding:10px 15px;font-weight:bold;min-height:46px}
+.studentRow{border-top:1px solid #eaf0ea;gap:3px}
+.studentRow .copy{flex:1;min-width:0;border:none}
+.copy span{min-width:0;overflow-wrap:anywhere}
+.copy small{flex-shrink:0}
+.studentRow button{color:var(--green);min-width:40px;min-height:44px}
+.studentRow button:hover,#archive:hover{background:var(--pale)}
+#archive{margin:14px auto 0;display:flex;color:var(--green)}
+.emptyShelf{grid-column:1/-1;text-align:center;padding:36px 5px;color:var(--muted)}
+.emptyShelf b{display:block;font-size:18px;color:var(--ink);margin:10px 0}
+.emptyShelf svg{width:38px;height:38px;color:var(--green)}
+#studentForm input,#studentForm textarea{display:block;width:100%;padding:10px;border:1px solid #cddbd2;border-radius:10px;font-size:16px;margin:6px 0}
+#studentForm b,#pupilName{overflow-wrap:anywhere}
+#removeStudent{color:var(--red);width:100%;margin-top:10px}
+#rosterError{color:var(--red)}
+.studentCopy #copyName{min-width:0}
+#pupilName{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studentCopy .cap>*:not(#copyName){flex-shrink:0}
+@media(max-width:400px){#addStudent{padding-inline:8px;font-size:13px}.copy i:first-child{padding:6px}.studentRow button{padding-inline:5px}}
+#backups,#pendingInfo{background:#fff;border:1px solid #dce5dc;color:var(--green);padding:8px 12px;margin-bottom:10px;font-weight:bold}
+#pendingInfo{color:#913f17}
+#capacity{position:fixed;z-index:6;top:4px;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;background:#fff1cd;border:1px solid #d7af57;color:#80360d;font-size:13px}
+#vault h3{margin:18px 0 8px}
+#vault .metric{display:flex;justify-content:space-between;gap:10px;margin-top:6px}
+#vault meter{width:100%}
+#vault small{display:block;color:var(--muted);margin-top:10px}
+.inspectionOnly .account,.inspectionOnly .cap .brand,.inspectionOnly #debug{display:none}
+.inspectionOnly #copyName{display:block;font-weight:bold}
+.inspectionOnly #studentsLink,.localBook #studentsLink{display:flex;align-items:center;color:white;gap:4px;text-decoration:none;min-height:36px}
+.inspectionOnly .cap{justify-content:flex-start;gap:12px}
+.inspectionOnly #copyName{margin-inline-start:auto}
+.inspectionOnly .cap #compactMenu{order:2}
+@media(max-width:780px){.localBook .cap .brand{display:none}}

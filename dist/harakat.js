@@ -3,10 +3,17 @@
 // A teacher records one occurrence against the first component of the pair.
 const Harakat=(()=>{
  const vowelNames={'َ':'فتحتها','ُ':'ضمّتها','ِ':'كسرتها','ً':'تنوين الفتح','ٗ':'تنوين الفتح','ٌ':'تنوين الضم','ٞ':'تنوين الضم','ٍ':'تنوين الكسر','ٖ':'تنوين الكسر'};
+ function iqlabAt(s,p){
+  return (s[p]==='ۭ'&&s[p-1]==='ِ')||(s[p]==='ۢ'&&/[َُ]/.test(s[p-1]));
+ }
+ const smallLetters={'ٰ':'الألف الصغيرة','ۥ':'الواو الصغيرة','ۦ':'الياء الصغيرة'};
  function canonical(s,p){
-  // QPC V1 spells superscript alif + maddah as U+0670 U+0653.
+  // Join maddah only to the immediately preceding small letter.
   // Other maddahs, including one over a full-size alif, stay independent.
-  if(s[p]==='ٓ'&&s[p-1]==='ٰ')return p-1;
+  if(s[p]==='ٓ'&&smallLetters[s[p-1]])return p-1;
+  // Keep a shadda above the letter separate from a lower iqlab pair.
+  if(iqlabAt(s,p))return p-1;
+  if(iqlabAt(s,p+1))return p;
   if(vowelNames[s[p]]){
    if(s[p-1]==='ّ')return p-1;
    if(s[p+1]==='ّ')return p+1;
@@ -29,30 +36,36 @@ const Harakat=(()=>{
    const parts=ids.map(i=>marks[i]),[a,b]=parts;
    const missing=ids.find(i=>marks[i].length!==5);
    const paired=!!b, vowel=paired?w.text[b[0]]:'',alifMadd=paired&&w.text[p]==='ٰ'&&vowel==='ٓ';
+   const smallMadd=vowel==='ٓ'?smallLetters[w.text[p]]:undefined;
+   const iqlab=paired&&iqlabAt(w.text,b[0]);
    let boxes=parts.filter(m=>m.length===5);
    if(paired && missing===undefined){
     // Join stacked ink. A kasrah below the letter and distant, uncertain
     // outlines share the selection without drawing across the letter.
     const dx=Math.abs(a[1]+a[3]/2-b[1]-b[3]/2),dy=Math.abs(a[2]+a[4]/2-b[2]-b[4]/2);
-    if(dx<750 && dy<860)boxes=[bounds(a,b)];
+    if(iqlab)boxes=[bounds(b,a)]; // The combined ring must not inherit a vowel's slant.
+    else if(smallMadd||(dx<750 && dy<860))boxes=[bounds(a,b)];
    }
-   return {p,ids,paired,vowel,alifMadd,missing,boxes,parts};
+   return {p,ids,paired,vowel,alifMadd,smallMadd,iqlab,missing,boxes,parts};
   });
  }
  function label(t,base){
-  if(t.alifMadd)return 'الألف الصغيرة والمدّ';
+  if(t.iqlab)return base+' وميم الإقلاب';
+  if(t.smallMadd)return t.smallMadd+' والمدّ';
   return base+(t.paired?' و'+vowelNames[t.vowel]:'');
  }
- function distance(box,x,y){
-  const [,u,v,b,h]=box,dx=Math.abs(x-u-b/2),dy=Math.abs(y-v-h/2);
+ function distance(box,x,y,angle=0){
+  const [,u,v,b,h]=box,px=x-u-b/2,py=y-v-h/2;
+  const rad=angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
+  const dx=Math.abs(px*c+py*s),dy=Math.abs(py*c-px*s);
   return Math.hypot(Math.max(0,dx-b*.42),Math.max(0,dy-h*.42))+.12*Math.hypot(dx,dy);
  }
- function nearest(targets,x,y){
+ function nearest(targets,x,y,angles={}){
   let index=-1,dist=Infinity;
   targets.forEach((t,i)=>{
    for(const box of [...t.boxes,...t.parts]){
     if(box.length!==5)continue;
-    const d=distance(box,x,y);
+    const d=distance(box,x,y,angles[t.boxes.length===1?t.p:box[0]]);
     if(d<dist){index=i;dist=d}
    }
   });

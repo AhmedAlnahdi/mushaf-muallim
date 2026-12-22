@@ -78,3 +78,7 @@ ol{padding-right:20px}
 #art.drawing{outline:2px dashed var(--green);outline-offset:-1px}
 #tip.drawing{color:var(--green);font-weight:bold}
 @media(max-width:362px){#adjust #axes button{min-width:34px}#axes>div{font-size:12px}#shapeActions button{font-size:11px;padding-inline:4px}}
+#rotation:not([hidden]){display:flex;align-items:center;gap:6px;margin-top:7px;background:#f2f5ef;border-radius:11px}
+#rotation input{flex:1;min-width:0;accent-color:var(--green);height:38px;margin:0;touch-action:pan-y}
+#adjust #rotation button{min-height:40px;min-width:40px;background:#e2eee6;border:0;color:#084f40;font:22px Arial}
+#adjust #rotation #noTurn{font:inherit;font-size:12px;min-width:82px}

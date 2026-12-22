@@ -1,0 +1,18 @@
+<style>
+#circle .access,#staff button{border-radius:10px;padding:8px 12px;background:#e5f1e9;color:#103f38;margin:0 0 10px 5px;font-size:14px}
+#staff{width:min(88vw,390px);padding:20px;box-sizing:border-box;color:#103f38;overflow:auto}
+#staff input{display:block;font:inherit;border:1px solid #ccd8d3;border-radius:10px;padding:10px;width:100%;box-sizing:border-box;margin:12px 0}
+#staff [data-danger]{color:#982415;background:#fcefe9}
+#staff details{padding:12px 0;border-top:1px solid #dae3df;font-size:14px}
+#staff output{display:block;color:#982415}
+</style>
+<button id="teachers" class="access" hidden>إدارة المعلّمين</button>
+<button id="signout" class="access">تسجيل الخروج</button>
+<dialog id="staff" aria-labelledby="staffTitle">
+<h2 id="staffTitle">المعلّم الثاني</h2>
+<div id="staffBody"></div>
+<details><summary>استيراد نسخة إلى مصحف فارغ</summary>
+<p>اختر نسخة مصاحف الطلاب بصيغة JSON. لا يمكن الاستيراد بعد إضافة الطلاب.</p>
+<input type="file" id="restoreFile" accept=".json"><button id="restoreNow">استيراد النسخة</button></details>
+<output role="alert"></output><button id="closeStaff">إغلاق</button>
+</dialog>

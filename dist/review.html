@@ -3,10 +3,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#103f38">
 <title>مراجعة الحركات | مصحف المعلّم</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="review.css">
-<script defer src="harakat.js"></script>
-<script defer src="review.js"></script>
-<header><div class="cap"><a href="index.html">→ التسميع</a><h1>مراجعة الحركات</h1><button id="files">حفظ ونقل</button></div></header>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="review.css?v=turn1">
+<script defer src="wasla.js?v=1"></script>
+<script defer src="harakat.js?v=madd8"></script>
+<script defer src="backup.js"></script>
+<script defer src="repeats.js?v=365b"></script>
+<script defer src="fitting.js"></script>
+<script defer src="queue.js?v=365b"></script>
+<script defer src="geometry.js?v=1"></script>
+<script defer src="review.js?v=geometry1"></script>
+<header><div class="cap"><a href="./">→ الطلاب</a><h1>مراجعة الحركات</h1><button id="files">حفظ ونقل</button></div></header>
 <div class="wrap">
  <section class="track">
   <div class="bar"><strong id="rate">تحميل قائمة المراجعة…</strong><button id="info">كيف أراجع؟</button></div>
@@ -22,6 +28,8 @@
  <div class="deck">
   <section class="list panel">
     <div class="bar"><h2>كلمات الصفحة</h2><span id="count"></span></div>
+    <label class="sample"><input type="checkbox" id="focusOnly" checked>ما يحتاج مراجعتي فقط</label>
+    <div id="queueInfo" class="small"></div>
     <div id="words"></div>
     <label class="sample"><input type="checkbox" id="sample">إظهار عيّنة إضافية من الكلمات المجتازة</label>
   </section>
@@ -37,12 +45,19 @@
       <div><button data-axis="width" data-dir="-1" aria-label="تقليل العرض">−</button><span>العرض</span><button data-axis="width" data-dir="1" aria-label="زيادة العرض">+</button></div>
       <div><button data-axis="height" data-dir="-1" aria-label="تقليل الارتفاع">−</button><span>الارتفاع</span><button data-axis="height" data-dir="1" aria-label="زيادة الارتفاع">+</button></div>
      </div>
+     <div id="rotation" dir="ltr" hidden>
+      <button id="turnLeft" aria-label="تدوير لليسار ٥ درجات">↶</button>
+      <input type="range" id="turn" min="-90" max="90" step="1" value="0" aria-label="زاوية التدوير">
+      <button id="turnRight" aria-label="تدوير لليمين ٥ درجات">↷</button>
+      <button id="noTurn" dir="rtl" aria-label="إعادة التدوير إلى الصفر">تدوير <bdi id="degrees" dir="ltr">٠°</bdi></button>
+     </div>
      <div id="shapeActions">
       <button id="redraw" aria-pressed="false">إعادة الرسم</button>
       <button id="suggestion">استعادة المقترح</button>
       <button id="reset">تراجع</button>
      </div>
     </div>
+    <div class="small" id="repeatHint" hidden><span id="fitStatus"></span> <button id="originalMarks">استعادة الأصل</button></div>
     <p class="small" id="special" hidden></p>
     <textarea id="note" aria-label="ملاحظة للمراجعة" rows="1" maxlength="300" placeholder="ملاحظة للمراجعة (اختياري)"></textarea>
     <div class="bar decisions"><button id="accept" class="primary">المواضع صحيحة</button><button id="later">تأجيل</button></div>
@@ -55,20 +70,29 @@
 <div id="toast" role="status"></div>
 <dialog id="helpDialog">
  <div class="dialogTop"><h2>المراجعة أثناء الختمة</h2><button data-close>إغلاق ×</button></div>
+ <p>من الصفحة ٢٤٥ يتخطّى وضع «ما يحتاج مراجعتي فقط» الكلمات المكتملة تلقائيًا والتكرارات المتوافقة مع قراراتك. تبقى المسودّات والمؤجّلات ظاهرة. ألغِ الخيار لمراجعة أي كلمة. تُصدّر المواضع التلقائية منفصلة عن قراراتك.</p>
  <ol><li>اكتب رقم الوجه الذي تقرؤه واضغط «اذهب». تظهر الكلمات المحدّدة بحسب ترتيبها.</li>
- <li>قارن الكلمة بمصحفك. اختر اسم الحركة لتتأكد أن الدائرة الملوّنة تخصّها. تُحدَّد الشدّة وحركتها معًا، وكذلك الألف الصغيرة والمدّ فوقها. إذا كانت الكسرة أسفل الحرف يضيء الموضعان معًا. راجع جميع الدوائر قبل الاعتماد.</li>
- <li>لنقل دائرة أو استكمال موضع ناقص، اختر اسم العلامة ثم المس موضعها الصحيح على الكلمة. يمكنك سحبها وتعديل العرض والارتفاع كلًّا على حدة. اختر «إعادة الرسم» واسحب من زاوية إلى الزاوية المقابلة حول الحركة، أو المس مركزها لوضع دائرة جديدة. يعيد «استعادة المقترح» الحركة المحددة وحدها إلى موضعها المقترح. تتحرّك العلامتان معًا، ويمكنك اختيار «ضبط جزء واحد» عند الحاجة.</li>
- <li>اعتمد المواضع أو احفظ التصحيح. إذا لم تتطابق الكلمة أو التبس عليك شيء فاكتب ملاحظة واضغط «تأجيل». يمكنك الرجوع إلى أي قرار وإلغائه.</li></ol>
- <h3>ما الذي حدّده الفحص؟</h3>
- <p>اختلف عدد الأشكال عن المتوقع أو تعذّرت المطابقة في ١٬٧٧٨ موضعًا. أضفنا ١٠٩ مواضع أخرى لعلامات قليلة الورود. وقدّمنا اقتراحات للدوائر عند الإمكان. بقيت ٣٢٥ كلمة فيها علامة واحدة على الأقل تحتاج إلى تحديد يدوي. لا يلزم وضع دائرة على خطّ السجدة. مطابقة العدد لا تضمن صحّة المكان.</p>
+ <li>قارن الكلمة بمصحفك. اختر اسم الحركة لتتأكد أن الدائرة الملوّنة تخصّها. تُحدَّد الشدّة وحركتها معًا، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها، والحركة وميم الإقلاب. إذا كانت الكسرة أسفل الحرف يضيء الموضعان معًا. راجع جميع الدوائر قبل الاعتماد.</li>
+ <li>لنقل دائرة أو استكمال موضع ناقص، اختر اسم العلامة ثم المس موضعها الصحيح على الكلمة. يمكنك سحبها وتعديل العرض والارتفاع وتدوير الدائرة بالشريط أو السهمين. اضغط على قيمة التدوير لإعادة الزاوية الأصلية. اختر «إعادة الرسم» واسحب من زاوية إلى الزاوية المقابلة حول الحركة، أو المس مركزها لوضع دائرة جديدة. يعيد «استعادة المقترح» الحركة المحددة وحدها إلى موضعها المقترح. تتحرّك العلامتان معًا، ويمكنك اختيار «ضبط جزء واحد» عند الحاجة.</li>
+ <li>اعتمد المواضع أو احفظ التصحيح. إذا لم تتطابق الكلمة أو التبس عليك شيء فاكتب ملاحظة واضغط «تأجيل». بعد الحفظ أو التأجيل تُفتح الكلمة التالية تلقائيًا، ولو في صفحة لاحقة. يمكنك الرجوع إلى أي قرار وإلغائه.</li></ol>
+ <p>يُضبط حجم الدائرة وميلها تلقائيًا عندما يمكن تحديد حدود الحركة. راجع المواضع قبل الحفظ. تعيد «استعادة الأصل» جميع دوائر الكلمة، ويمكنك إلغاء ذلك بزر «تراجع».</p><h3>ما الذي حدّده الفحص؟</h3>
+ <p>اختلف عدد الأشكال عن المتوقع أو تعذّرت المطابقة في ١٬٧٧٨ موضعًا. أضفنا ١٠٩ مواضع أخرى لعلامات قليلة الورود. وقدّمنا اقتراحات للدوائر عند الإمكان. في بيانات الفحص ٤٠ كلمة فيها موضع ناقص قبل تطبيق الاقتراحات. لا يلزم وضع دائرة على خطّ السجدة. مطابقة العدد لا تضمن صحّة المكان.</p>
  <p>تتيح العيّنة الاختيارية فحص كلمة إضافية من كل وجه. لا تدخل في عدّاد المراجعة. يعرض النموذج كلمات منفردة، وقد لا تظهر علامة الوقف المجاورة. الهمزات وعلامات الوقف خارج نطاق هذا الفحص.</p>
 </dialog>
 <dialog id="fileDialog">
  <div class="dialogTop"><h2>حفظ المراجعة ونقلها</h2><button data-close>إغلاق ×</button></div>
+ <button hidden class="primary" id="restore19">استعادة ٥٦ قرارًا حتى الصفحة ١٩</button>
  <p id="backupSummary"></p><button class="primary" id="export">تصدير قرارات المراجعة (JSON)</button>
  <p>يشمل الملف الملاحظات والمواضع المصحّحة ورقم الصفحة. يمكنك إرساله في المحادثة لدمج التصحيحات لاحقًا. لا يحتوي على بيانات الطلاب.</p>
+ <p>إذا لم يبدأ التنزيل، انسخ النص واحفظه في ملف خاص. يشمل النص ملاحظاتك.</p>
+ <button class="primary" id="copyBackup">نسخ المراجعة كنص</button>
+ <textarea id="backupText" dir="ltr" readonly rows="3" aria-label="نص المراجعة" style="width:100%;font:12px monospace"></textarea>
+ <p id="copyStatus" role="status"></p>
  <label id="pickFile">استيراد ملف مراجعة<input id="import" type="file" accept=".json,application/json"></label>
  <p>لاستكمال الختمة على جهاز آخر، استورد الملف فيه. تُضاف القرارات الغائبة فقط وتُحفظ القرارات الموجودة على هذا الجهاز.</p>
+ <details><summary>استيراد من نص منسوخ</summary>
+ <textarea id="pasteText" dir="ltr" rows="3" aria-label="الصق نص المراجعة" style="width:100%"></textarea>
+ <button id="pasteImport">استيراد النص</button></details>
  <div id="fileResult" role="status"></div>
 </dialog>
 </html>

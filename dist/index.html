@@ -4,16 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#103f38">
-<title>مصحف المعلّم | التسميع</title>
-<link rel="stylesheet" href="style.css">
-<script defer src="harakat.js"></script>
-<script defer src="app.js"></script>
+<link rel="icon" href="data:,">
+<title>مصحف المعلّم | مصاحف الطلاب</title>
+<link rel="stylesheet" href="style.css?v=owner1">
+
+<script defer src="harakat.js?v=madd8"></script>
+<script defer src="geometry.js?v=1"></script>
+<script defer src="circles.js?v=3"></script>
+<link rel="stylesheet" href="copies.css?v=6">
+<script defer src="protection.js?v=2"></script>
+<script defer src="shared.js?v=5"></script>
+<script defer src="copies.js?v=7"></script>
+<script defer src="app.js?v=owner1"></script>
 </head>
-<body>
+<body class="mushaf">
+<section id="circle" hidden>
+ <div class="mast"><div class="wrap">
+   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M22 16Q14 10 5 12V32Q14 30 22 36Q30 30 39 32V12Q30 10 22 16V36M10 17Q14 17 18 20M26 20Q30 17 34 17M10 23Q14 23 18 26M26 26Q30 23 34 23"/><path d="M22 2L26 7 22 12 18 7Z" fill="currentColor"/></g></svg><h1>مصحف المعلّم</h1></div>
+ <a id="inspectionLink" href="?debug=all" hidden>فحص المصحف</a>
+ </div></div>
+ <div class="wrap">
+  <div class="libraryTitle"><h1>مصاحف الطلاب</h1><p>اختر طالبًا لفتح مصحفه بعلاماته وملاحظاته</p></div>
+  <button id="backups" hidden>النسخ الاحتياطي والاستخدام</button>
+  <button id="pendingInfo" hidden></button>
+  <div class="shelf">
+   <div class="rosterBar">
+   <input type="search" id="rosterSearch" aria-label="البحث عن طالب" placeholder="ابحث باسم الطالب">
+    <button id="addStudent" disabled>＋ إضافة طالب</button>
+   </div>
+   <div id="roster" aria-live="polite"></div>
+   <button id="archive" hidden></button>
+  </div>
+  <p class="device">تُحفظ العلامات في هذا المتصفح</p>
+ </div>
+</section>
 <header><div class="cap">
+ <a id="studentsLink" href="./" aria-label="مصاحف الطلاب"><i data-icon="right"></i>الطلاب</a>
+  <button id="compactMenu" aria-expanded="false" aria-controls="bookNav pageActions">☰ القائمة</button>
   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M22 16Q14 10 5 12V32Q14 30 22 36Q30 30 39 32V12Q30 10 22 16V36M10 17Q14 17 18 20M26 20Q30 17 34 17M10 23Q14 23 18 26M26 26Q30 23 34 23"/><path d="M22 2L26 7 22 12 18 7Z" fill="currentColor"/></g></svg><h1>مصحف المعلّم</h1></div>
+  <div id="copyName"><span id="pupilName"></span><small id="syncState"></small></div>
+  <button id="markedPages" disabled><i data-icon="book"></i>العلامات</button>
   <div class="account">
-  <label class="student"><span id="avatar">ع</span><select id="kid" aria-label="الطالب"><option>عبدالرحمن</option><option>محمد</option><option>عبدالله</option></select><i data-icon="down"></i></label>
+  <label class="student"><span id="avatar">ع</span><select id="kid" aria-label="الطالب"><option>مصحفي</option><option hidden>نسخة سابقة ٢</option><option hidden>نسخة سابقة ٣</option></select><i data-icon="down"></i></label>
   <button id="role"><i data-icon="user"></i><span>عرض الطالب</span></button></div>
 </div></header>
 <main>
@@ -32,10 +64,20 @@
  <div class="sidefoot"><span id="saved"></span><button id="more" class="link">عن النسخة</button></div>
 </aside>
 <div id="workspace">
- <div class="reviewNav"><a href="review.html" id="inspect">مراجعة الحركات <span>٦٠٤ صفحات</span></a></div>
- <nav>
-   <div class="tabs"><button id="p381">النمل <span>٣٨١</span></button><button id="p484">الشورى <span>٤٨٤</span></button></div>
+ <div class="bookNav" id="bookNav">
+  <label><select id="chapter" aria-label="انتقل إلى سورة" disabled></select><i data-icon="down"></i></label>
+  <label><select id="part" aria-label="انتقل إلى جزء" disabled></select><i data-icon="down"></i></label>
+  <button type="button" id="debug" aria-pressed="false" disabled>فحص الصفحة</button>
+  <a href="review.html" id="inspect" aria-label="مراجعة الحركات">المراجعة</a>
+ </div>
+ <nav id="pageActions">
+   <form class="pager" id="go">
+    <button id="prev" type="button" aria-label="الصفحة السابقة" disabled><i data-icon="right"></i></button>
+    <input id="number" aria-label="رقم الصفحة" inputmode="numeric" maxlength="3" autocomplete="off" disabled>
+    <button id="next" type="button" aria-label="الصفحة التالية" disabled><i data-icon="left"></i></button>
+   </form>
    <div class="actions">
+    <button hidden id="exportCircles">تصدير التعديلات</button>
     <button id="undo" class="icon" title="تراجع" aria-label="تراجع"><i data-icon="undo"></i>تراجع</button>
     <button id="redo" class="icon" title="إعادة" aria-label="إعادة"><i data-icon="redo"></i>إعادة</button>
     <button id="toggle" class="icon" title="إخفاء العلامات" aria-label="إخفاء العلامات"><i data-icon="eye"></i></button>
@@ -43,14 +85,24 @@
     <button id="mobileMore" class="icon" aria-label="عن النسخة"><i data-icon="more"></i></button>
    </div>
  </nav>
- <div id="paper">
+ <div id="debugInfo" role="status" hidden></div>
+ <div id="retryPage" role="alert" hidden>تعذّر تحميل الصفحة. <button class="link" id="retry">إعادة المحاولة</button></div>
+ <div class="pageSlot"><div id="paper">
    <div class="folio"><span id="sura"></span><span id="weak" hidden>وجه ضعيف</span><span id="juz"></span></div>
+   <button class="edge" data-turn="-1" disabled aria-label="الصفحة السابقة" title="اضغط مطولًا للرجوع عدة صفحات"><i data-icon="right"></i></button>
+   <button class="edge" data-turn="1" disabled aria-label="الصفحة التالية" title="اضغط مطولًا للتقدّم عدة صفحات"><i data-icon="left"></i></button>
    <div class="frame"><div id="page" aria-label="صفحة المصحف"><div class="waiting">جارٍ فتح المصحف…</div></div></div>
-   <div class="tail"><i></i><span id="pageNo"></span><i></i></div>
+   <div class="tail">
+     <button data-turn="-1" disabled><i data-icon="right"></i>السابقة</button>
+     <span id="pageNo" aria-live="polite"></span>
+     <button data-turn="1" disabled>التالية<i data-icon="left"></i></button>
+   </div>
+ </div>
  </div>
  <p class="bottomhint" id="bottomhint"></p>
 </div>
 </main>
+<button id="capacity" hidden role="alert"></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="modal" aria-labelledby="dialogTitle">
  <div class="dialogTop"><button id="back" class="icon" aria-label="رجوع"><i data-icon="right"></i></button><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="إغلاق"><i data-icon="x"></i></button></div>
