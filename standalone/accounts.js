@@ -10,6 +10,7 @@
  };
  async function api(path,body){
   const r=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===409&&path==='teacher'&&body?.action==='add')throw Error('هذا الاسم مستخدم. أضف اسم العائلة للتمييز بين المعلّمين.');
   if(!r.ok)throw Error(r.status===409?'تغيّرت البيانات أو المصحف غير فارغ. حدّث الصفحة.':'تعذّر تنفيذ الطلب. تحقّق من البيانات والاتصال.');
   return r.json();
  }
@@ -43,12 +44,22 @@
    try{await fn()}catch(err){error.textContent=err.message}finally{button.disabled=false}
   };
   async function manage(action,teacher){
-   if(action!=='add'&&!confirm('سيُلغى الرمز الحالي وتُغلق جلسات المعلّم عند الاتصال. تبقى علاماته محفوظة. هل تتابع؟'))return;
+   const name=teacher?.name||el('staffName').value.trim();
+   if(!name)throw Error('أدخل اسم المعلّم.');
+   const task=action==='reset'?'تغيير رمز':'إلغاء وصول';
+   if(teacher&&!confirm(task+' «'+name+'»؟ سيُلغى رمزه الحالي وتُغلق جلساته عند الاتصال. تبقى علاماته محفوظة.'))return;
    const result=await api('teacher',{action,id:teacher?.id,name:el('staffName')?.value});
    if(!panel.open)return;
    if(!result.code)return render();
    body.innerHTML='<p>انسخ الرمز الآن وأرسله للمعلّم على انفراد مع رابط الموقع. لن يظهر الرمز مرة أخرى، ويظل صالحًا حتى تغييره أو إلغائه.</p><input readonly dir="ltr" aria-label="رمز المعلّم"><button>نسخ الرمز</button>';
    const input=body.querySelector('input');
+   const title=document.createElement('strong');
+   title.textContent='رمز الدخول الخاص بالمعلّم '+name;
+   body.prepend(title);
+   const back=document.createElement('button');
+   back.textContent='العودة للقائمة';
+   back.onclick=run(render);
+   body.append(back);
    input.value=result.code;
    body.querySelector('button').onclick=async e=>{
     const b=e.currentTarget;
@@ -58,16 +69,19 @@
   }
   async function render(){
    body.textContent='جارٍ التحميل…';
-   const {teacher}=await api('teacher');
+   const {teachers}=await api('teacher');
    if(!panel.open)return;
-   if(teacher){
-    body.innerHTML='<p></p><button id="renew">تغيير الرمز</button><button id="revoke" data-danger>إلغاء الوصول</button>';
-    body.querySelector('p').textContent=teacher.name;
-    el('renew').onclick=run(()=>manage('reset',teacher));
-    el('revoke').onclick=run(()=>manage('revoke',teacher));
-   }else{
-    body.innerHTML='<label>اسم المعلّم<input id="staffName" maxlength="60" autocomplete="off"></label><button>إضافة معلّم وإنشاء رمز</button>';
-    body.querySelector('button').onclick=run(()=>manage('add'));
+   body.innerHTML='<p>يستطيع كل معلّم فتح مصاحف جميع طلاب الحلقة وتسجيل ملاحظاته.</p><label>اسم المعلّم الجديد<input id="staffName" maxlength="60" autocomplete="off"></label><button id="addTeacher">إضافة معلّم وإنشاء رمز</button>';
+   el('addTeacher').onclick=run(()=>manage('add'));
+   for(const teacher of teachers){
+    const row=document.createElement('div');
+    row.className='staffRow';
+    row.innerHTML='<strong></strong><button>تغيير الرمز</button><button data-danger>إلغاء الوصول</button>';
+    row.querySelector('strong').textContent=teacher.name;
+    const [reset,revoke]=row.querySelectorAll('button');
+    reset.onclick=run(()=>manage('reset',teacher));
+    revoke.onclick=run(()=>manage('revoke',teacher));
+    body.append(row);
    }
   }
   el('teachers').onclick=run(()=>{panel.showModal();return render()});

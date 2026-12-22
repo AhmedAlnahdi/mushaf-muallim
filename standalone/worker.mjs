@@ -11,12 +11,26 @@ const ttl=30*86400;
 const cookie=(token,age)=>({'Set-Cookie':'__Host-muallim='+token+'; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age='+age});
 const ownerEmail='owner@muallim.invalid';
 const bindings=env=>({DB:env.DB,ASSETS:env.ASSETS,BUCKET:backupStore(env.BACKUPS),INSPECTOR_EMAIL:ownerEmail});
+// Earlier deployments keyed accounts by role. Upgrade on owner management access,
+// including existing sessions that won't run the owner sign-in initializer again.
+async function ensureTeacherList(db){
+ const {results}=await db.prepare('PRAGMA table_info(accounts)').all();
+ if(!results.some(column=>column.name==='role'&&column.pk===1))return;
+ const create=schema.DB.find(sql=>sql.startsWith('CREATE TABLE IF NOT EXISTS accounts ('));
+ // D1 rolls back the whole batch on failure. IDs and credential hashes stay unchanged.
+ await db.batch([
+  db.prepare(create.replace('IF NOT EXISTS accounts','accounts_next')),
+  db.prepare('INSERT INTO accounts_next(role,id,name,digest) SELECT role,id,name,digest FROM accounts'),
+  db.prepare('DROP TABLE accounts'),
+  db.prepare('ALTER TABLE accounts_next RENAME TO accounts')
+ ]);
+}
 async function initializeOwner(env,digest){
  for(const binding of ['BACKUPS','DB']){
   const db=env[binding];
   const statements=schema[binding].map(sql=>db.prepare(sql));
   if(binding==='DB')statements.push(db.prepare(
-   "INSERT INTO accounts VALUES ('owner','owner','صاحب المصحف',?) ON CONFLICT(role) DO UPDATE SET digest=excluded.digest WHERE digest!=excluded.digest"
+   "INSERT INTO accounts VALUES ('owner','owner','صاحب المصحف',?) ON CONFLICT(id) DO UPDATE SET digest=excluded.digest WHERE digest!=excluded.digest"
   ).bind(digest));
   await db.batch(statements);
  }
@@ -65,16 +79,21 @@ async function handle(req,env,ctx){
  if(path==='/api/import')return admin&&post?restore(req,db,reply):reply({},403);
  if(path==='/api/teacher'){
   if(!admin)return reply({},403);
-  const current=await db.prepare("SELECT id,name FROM accounts WHERE role='teacher'").first();
-  if(!post)return reply({teacher:current});
+  await ensureTeacherList(db);
+  if(!post){
+   const {results:teachers}=await db.prepare("SELECT id,name FROM accounts WHERE role='teacher' ORDER BY rowid").all();
+   return reply({teachers});
+  }
   const {action,name,id}=await req.json().catch(()=>null)||{};
-  if(action==='add'&&!current){
+  if(action==='add'){
    if(typeof name!=='string'||!name.trim()||name.length>60||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/u.test(name))return reply({},400);
    const code=random();
-   const result=await db.prepare("INSERT OR IGNORE INTO accounts VALUES('teacher',?,?,?)").bind(crypto.randomUUID(),name.trim(),await hash(code)).run();
+   const label=name.normalize('NFC').trim().replace(/\s+/gu,' ');
+   const result=await db.prepare("INSERT INTO accounts SELECT 'teacher',?,?,? WHERE NOT EXISTS(SELECT 1 FROM accounts WHERE name=? COLLATE NOCASE)")
+    .bind(crypto.randomUUID(),label,await hash(code),label).run();
    return result.meta.changes?reply({code}):reply({},409);
   }
-  if(!current||id!==current.id||!['reset','revoke'].includes(action))return reply({},409);
+  if(typeof id!=='string'||!['reset','revoke'].includes(action))return reply({},409);
   const code=random();
   const result=await (action==='reset'?db.prepare("UPDATE accounts SET digest=? WHERE role='teacher' AND id=?").bind(await hash(code),id):
    db.prepare("DELETE FROM accounts WHERE role='teacher' AND id=?").bind(id)).run();

@@ -16,9 +16,23 @@ const mark={uid:crypto.randomUUID(),action:'add',page:1,mark:{id:'1:1:4',t:0,p:0
 const backup={format:'muallim-v1',students:[{id:22,name:'تجربة',version:1,archived:0},{id:23,name:'تجربة ٢',version:1,archived:0}],marks:[{uid:crypto.randomUUID(),page:1,pupil:22,owner:'old-user',author:'معلم',revision:1,removed:0,payload:JSON.stringify({...mark.mark,time:Date.now()})}]};
 await call('/api/import',owner,backup);
 await call('/api/import',owner,{...backup,marks:[],students:[{...backup.students[0],id:27,name:'other'}]},409);
-const {code}=await (await call('/api/teacher',owner,{action:'add',name:'المعلم الثاني'})).json();
-const {teacher}=await (await call('/api/teacher',owner)).json();
+const addTeacher=async name=>(await (await call('/api/teacher',owner,{action:'add',name})).json()).code;
+const code=process.env.LEGACY_TEST||await addTeacher('المعلم الثاني');
 const second=await login(code);
+const list=async()=>(await (await call('/api/teacher',owner)).json()).teachers;
+const [teacher]=await list();
+if(process.env.LEGACY_TEST)assert.equal(teacher.id,'legacy-id');
+assert.equal((await (await call('/api/session',second)).json()).id,teacher.id);
+const third=await login(await addTeacher('المعلم الثالث'));
+assert.equal((await list()).length,2);
+await call('/api/teacher',owner,{action:'add',name:' المعلم  الثالث '},409);
+await call('/api/teacher',owner,{action:'revoke',id:'owner'},409);
+for(const who of [second,third]){
+ assert.deepEqual((await (await call('/api/students',who)).json()).results.map(s=>s.id),[22,23]);
+ await call('/api/teacher',who,{action:'add',name:'معلّم'},403);
+}
+await call('/api/marks?pupil=23',third,{...mark,uid:crypto.randomUUID()});
+assert.equal((await (await call('/api/marks?pupil=23',second)).json()).changes[0].author,'المعلم الثالث');
 for(const path of ['/api/backups?key=now','/api/teacher','/api/inspection.js','/?debug=all','/review'])await call(path,second,null,403);
 await call('/api/teacher',second,{action:'revoke',id:teacher.id},403);
 await call('/api/import',second,backup,403);
@@ -34,6 +48,11 @@ const next=await login(reset.code);
 await call('/api/teacher',owner,{action:'revoke',id:teacher.id});
 await call('/api/students',next,null,401);
 await call('/api/login','',{code:reset.code},401);
+await call('/api/students',third);
+const [remaining]=await list();
+assert.equal(remaining.name,'المعلم الثالث');
+assert.equal((await (await call('/api/marks?pupil=22',third)).json()).changes[1].author,'المعلم الثاني');
+await call('/api/teacher',owner,{action:'revoke',id:remaining.id});
 await call('/cdn-cgi/handler/scheduled');
 const files=(await (await call('/api/backups',owner)).json()).files;
 const night=files.find(f=>f.name.endsWith('-night.json'));

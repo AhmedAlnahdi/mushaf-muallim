@@ -7,7 +7,7 @@ cpSync('../dist','.build/client',{recursive:true,filter:p=>!/^Harakat-|^(381|484
 const index='.build/client/index.html';
 write(index,read(index,'utf8').replace('<html lang','<html data-shared lang')
  .replace('تُحفظ العلامات في هذا المتصفح','جارٍ الاتصال بالمصاحف المشتركة…')
- .replace('</head>','<script src="/accounts.js"></script></head>')
+ .replace('</head>','<script src="/accounts.js?v=2"></script></head>')
  .replace('<button id="backups"',read('panel.html','utf8')+'<button id="backups"'));
 cpSync('accounts.js','.build/client/accounts.js');
 cpSync('../worker/index.mjs','.build/server/index.js');

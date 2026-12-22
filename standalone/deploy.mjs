@@ -38,6 +38,6 @@ const hash=readFileSync(ownerFile,'utf8').trim();
 if(!/^[a-f0-9]{64}$/.test(hash))throw Error('Invalid local owner digest');
 const conflict=process.argv.includes('--reset-owner')?'DO UPDATE SET digest=excluded.digest':'DO NOTHING';
 wrangler('d1','execute','DB','--remote','--yes','--command',
- "INSERT INTO accounts VALUES ('owner','owner','صاحب المصحف','"+hash+"') ON CONFLICT(role) "+conflict);
+ "INSERT INTO accounts VALUES ('owner','owner','صاحب المصحف','"+hash+"') ON CONFLICT(id) "+conflict);
 wrangler('deploy');
 console.log('Keep this folder for updates. Use the workers.dev URL above. Do not share the owner code.');
