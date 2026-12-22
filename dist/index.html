@@ -13,9 +13,11 @@
 <script defer src="circles.js?v=3"></script>
 <link rel="stylesheet" href="copies.css?v=6">
 <script defer src="protection.js?v=2"></script>
-<script defer src="shared.js?v=5"></script>
-<script defer src="copies.js?v=7"></script>
-<script defer src="app.js?v=owner1"></script>
+<script defer src="shared.js?v=6"></script>
+<script defer src="copies.js?v=8"></script>
+<script defer src="app.js?v=analysis1"></script>
+<link rel="stylesheet" href="analysis.css?v=1">
+<script defer src="analysis.js?v=1"></script>
 </head>
 <body class="mushaf">
 <section id="circle" hidden>
@@ -43,6 +45,7 @@
   <button id="compactMenu" aria-expanded="false" aria-controls="bookNav pageActions">☰ القائمة</button>
   <div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M22 16Q14 10 5 12V32Q14 30 22 36Q30 30 39 32V12Q30 10 22 16V36M10 17Q14 17 18 20M26 20Q30 17 34 17M10 23Q14 23 18 26M26 26Q30 23 34 23"/><path d="M22 2L26 7 22 12 18 7Z" fill="currentColor"/></g></svg><h1>مصحف المعلّم</h1></div>
   <div id="copyName"><span id="pupilName"></span><small id="syncState"></small></div>
+  <button id="analyze" disabled aria-label="تحليل الأخطاء">تحليل<span>الأخطاء</span></button>
   <button id="markedPages" disabled><i data-icon="book"></i>العلامات</button>
   <div class="account">
   <label class="student"><span id="avatar">ع</span><select id="kid" aria-label="الطالب"><option>مصحفي</option><option hidden>نسخة سابقة ٢</option><option hidden>نسخة سابقة ٣</option></select><i data-icon="down"></i></label>
@@ -108,4 +111,29 @@
  <div class="dialogTop"><button id="back" class="icon" aria-label="رجوع"><i data-icon="right"></i></button><h2 id="dialogTitle"></h2><button id="close" class="icon" aria-label="إغلاق"><i data-icon="x"></i></button></div>
  <div id="content"></div>
 </dialog>
+<dialog id="analysis" aria-labelledby="analysisTitle" class="report">
+ <div class="reportTop">
+  <div><h2 id="analysisTitle">تحليل الأخطاء</h2><div id="reportName"></div></div>
+  <button id="reportPrint">تصدير PDF</button>
+  <button id="reportClose" aria-label="إغلاق التحليل">×</button>
+ </div>
+ <div class="reportContent">
+  <div class="reportInfo"><span id="reportStatus"></span><button id="reportReset">إعادة الضبط</button></div>
+  <form id="reportFilters">
+   <label>الجزء<select name="juz"></select></label>
+   <label>السورة<select name="sura"></select></label>
+   <label>الصفحة<select name="page"></select></label>
+   <label>نوع العلامة<select name="kind"></select></label>
+   <label>من تاريخ<input type="date" name="from"></label>
+   <label>إلى تاريخ<input type="date" name="until"></label>
+  </form>
+  <div id="reportCharts"></div>
+  <div class="reportInfo"><h3 id="placesTitle">مواضع المراجعة</h3><button id="examOnly"></button></div>
+  <div id="examTools"><span>حدّد مواضع الاختبار لهذه الجلسة</span><button id="clearExam">مسح التحديد</button></div>
+  <div id="reportRows"></div>
+  <button id="moreRows">عرض المزيد</button>
+  <p class="reportHint">التواريخ بتوقيت السعودية. للتصدير اختر «حفظ بصيغة PDF» من نافذة الطباعة. لا يشمل الملف نصوص الملاحظات أو أسماء المعلّمين.</p>
+ </div>
+</dialog>
+<div id="reportPaper" class="report"></div>
 </body></html>

@@ -10,6 +10,7 @@ const shared=(()=>{
  function status(text){
   $('syncState').textContent=text;
   $('saved').textContent=text;
+  window.dispatchEvent(new CustomEvent('muallim-sync',{detail:cursor}));
  }
  async function request(path,options){
   const r=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(12000),...options});
@@ -134,5 +135,5 @@ const shared=(()=>{
   $('studentsLink').addEventListener('click',e=>{if(queue.some(o=>!o.storageKey)){e.preventDefault();notify('انتظر اكتمال الحفظ');update()}});
   return true;
  }
- return {enabled,page,marked,save,connect,pending};
+ return {enabled,page,marked,activeMarks:()=>[...records.values()].filter(e=>!e.removed),save,connect,pending};
 })();

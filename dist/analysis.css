@@ -1,0 +1,72 @@
+#analyze,#reportPaper{display:none}
+.studentCopy #analyze{display:flex;color:white;font-weight:700;border:1px solid #ffffff55;gap:4px;padding:5px 9px}
+@media(max-width:780px){
+ .studentCopy #analyze{font-size:12px;padding:4px 6px}
+ #analyze span{display:none}
+}
+#analysis{width:min(780px,96vw);padding:0;background:#f5f6f1;max-height:94dvh;overscroll-behavior:contain}
+.reportTop,.reportInfo,#examTools,.reportRow,.reportRow button,.reportRank button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.reportTop{position:sticky;top:0;background:#103f38;color:white;padding:12px 18px;border-bottom:3px solid #c7a269;z-index:1}
+.reportTop h2{font-size:19px}
+#reportName{color:#e4ede5;max-width:40vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#reportPrint{margin-right:auto;background:#f4e0b7;color:#103f38;font-weight:bold}
+#reportClose{font:26px sans-serif;color:white}
+.reportContent{padding:4px 18px 24px}
+.reportInfo button,#examTools button,#moreRows{color:var(--green);font-weight:bold}
+#reportStatus,#examTools,.reportHint{font-size:13px;color:#536860}
+#reportFilters,.reportStats,.reportSplit,.reportGrid{display:grid;gap:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#reportFilters label{min-width:0;font-size:13px}
+#reportFilters select{appearance:auto}#reportFilters input,#reportFilters select{display:block;width:100%;min-width:0;max-width:100%;min-height:42px;margin-top:3px;background:white;border:1px solid #cedbd1;border-radius:9px;padding:5px;font-size:16px}
+.reportStats{margin:16px 0 8px}
+.reportStats div{border-radius:13px;text-align:center;background:#103f38;color:white;font-size:13px;padding:10px 2px}
+.reportStats b{display:block;font-size:25px;color:#f1d699}
+.report section{background:white;border:1px solid #dce4da;border-radius:15px;padding:14px;margin:12px 0}
+.reportGrid{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin-top:10px}
+.reportGrid button{display:flex;flex-direction:column;gap:0;padding:3px;border-radius:8px;border:1px solid #16383115}
+.reportGrid b{font-size:16px}
+.reportGrid small{font-size:12px;line-height:1.3}
+.level0{background:#f1f2ee;color:#64736d}
+.level1{background:#d9ede1}
+.level2{background:#f6d69a}
+.level3{background:#c65b32;color:white}
+.level4{background:#942f27;color:white}
+.reportSplit{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reportSplit section{margin-top:0}
+.reportBar,.reportRank button{width:100%;padding:5px 0}
+.reportBar{display:grid;grid-template-columns:64px 1fr 32px;text-align:right}
+.reportBar span{background:#eff2ec;height:8px;border-radius:8px;display:flex}
+.reportBar i{background:#24755e;border-radius:8px;min-width:2px}
+.reportBar b{text-align:left}
+.reportRank h3:not(:first-child){margin-top:8px}
+.reportRank b,.reportRow b{background:#e5f1e9;border-radius:8px;padding:2px 9px;white-space:nowrap}
+.reportRow{border-bottom:1px solid #dce4da;padding:6px 0;break-inside:avoid}
+.reportRow input{width:20px;height:20px;flex:none;accent-color:#146552}
+.reportRow button{flex:1;min-width:0;text-align:right;padding:6px}
+.reportRow span,.reportRow small{display:block;overflow-wrap:anywhere}
+.reportRow small{color:#596b63}
+.reportEmpty{padding:20px 0;text-align:center}
+#moreRows{width:100%;background:#e2ece5;margin-top:12px}
+.hit.reportFocus{fill:#efb12366;stroke:#a96d13;stroke-width:80}
+@media(max-width:620px){
+ #analysis{width:100vw;max-width:none;max-height:96dvh}
+ .reportTop{padding:8px 12px}
+ .reportContent{padding:4px 12px calc(16px + env(safe-area-inset-bottom))}
+ #reportFilters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reportGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .reportSplit{grid-template-columns:1fr;gap:0}
+ .reportStats{gap:5px}
+ .reportStats div{font-size:12px}
+ .report section{padding:10px}
+}
+@media print{
+ @page{size:A4;margin:14mm}
+ html:has(#analysis[open]),body.mushaf:has(#analysis[open]){display:block!important;height:auto!important;overflow:visible!important;background:white!important}
+ body:has(#analysis[open])>:not(#reportPaper),#analysis::backdrop{display:none!important}
+ #analysis[open]+#reportPaper{display:block!important;color:#163831;font-size:11pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #reportPaper .reportGrid{grid-template-columns:repeat(10,1fr)}
+ #reportPaper .reportSplit{grid-template-columns:1fr 1fr}
+ #reportPaper .reportInfo button,#reportPaper .reportInfo+p{display:none}
+ #reportPaper section,#reportPaper .reportSplit{break-inside:avoid}
+ #reportPaper h3{break-after:avoid}
+ #reportPaper .reportRow>span>span{display:inline;margin-inline-start:12px}
+}

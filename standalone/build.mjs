@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {cpSync,readFileSync as read,writeFileSync as write,mkdirSync,rmSync,readdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {basename} from 'node:path';
@@ -20,3 +21,12 @@ const statements=path=>read(path,'utf8').replace(/^--.*$/gm,'').split(';').map(x
 write('.build/schema.mjs','export default '+JSON.stringify({
  DB:statements('.build/schema.sql'), BACKUPS:statements('backups.sql')
 })+';');
+
+// Lightweight lookup for reports, so opening one doesn't fetch hundreds of drawings.
+const words={};
+for(let page=1;page<=604;page++){
+ for(const w of JSON.parse(gunzipSync(read('.build/client/pages/'+page+'.gz')))){
+  if(!w.end)words[w.id]=w.text;
+ }
+}
+write('.build/client/pages/words.json',JSON.stringify(words));

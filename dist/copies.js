@@ -193,6 +193,15 @@ const copies=(()=>{
   notify('تعذّر الحفظ. تحقّق من التخزين أو تغييرات نافذة أخرى قبل الانتقال.');
   return false;
  }
+ function activeMarks(){
+  if(shared.enabled)return shared.activeMarks();
+  // Reading other pages must not change the current page's write-conflict baseline.
+  const pages=new Set([...marked(id,previous),current]);
+  return [...pages].flatMap(page=>{
+   const rows=page===current?history:(JSON.parse(localStorage.getItem(pageKey(page)))||previous[page]).active;
+   return rows.map(e=>({...e,page}));
+  });
+ }
  function index(){
   const pages=shared.enabled?shared.marked():marked(id,previous);
   dialog('علامات '+studentName(),pages.length?'<div class="pageIndex"></div>':'<p>لا توجد علامات في هذا المصحف بعد.</p>');
@@ -254,5 +263,5 @@ const copies=(()=>{
   window.addEventListener('storage',e=>{if(e.key===pageKey(current)&&!pending&&words&&!D.open)load(current)});
   return true;
  }
- return {active,home,bookmark,setup,showLibrary,readPage,pageKey,savePage,retry,get first(){return first},get unsaved(){return !!pending}};
+ return {active,activeMarks,home,bookmark,setup,showLibrary,readPage,pageKey,savePage,retry,get first(){return first},get unsaved(){return !!pending}};
 })();

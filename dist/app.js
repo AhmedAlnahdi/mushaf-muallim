@@ -279,7 +279,7 @@ function load(p){
  history=[];redo=[];removed=[];
  try{let old=copies.active?copies.readPage(p):shared.enabled?[]:JSON.parse(localStorage.getItem(key)||'[]');history=(Array.isArray(old)?old:old.active).filter(e=>words.has(e.id));
  removed=(old.removed||[]).filter(e=>words.has(e.id));redo=(old.redo||[]).map(i=>removed[i]).filter(Boolean);local=true}catch{local=false}
- if(copies.active)$('markedPages').disabled=false;
+ if(copies.active)$('analyze').disabled=$('markedPages').disabled=false;
  limitOldNotes();pageArt();
  if(shared.enabled&&!copies.active&&!checking)toggleCheck(true);else refresh();
 }
@@ -715,7 +715,7 @@ async function start(){
   $('next').onclick=()=>turnPage(1);
   $('retry').onclick=()=>navigate(retryPage);
   document.addEventListener('keydown',e=>{
-   if(!words||D.open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]'))return;
+   if(!words||D.open||$('analysis').open||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,[contenteditable]'))return;
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     e.preventDefault();turnPage(e.key==='ArrowLeft'?1:-1);
    }
