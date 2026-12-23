@@ -9,7 +9,7 @@ export async function restore(req,db,reply){
  if(data?.format!=='muallim-v1'||!Array.isArray(students)||!Array.isArray(marks)||!students.length||
   !students.every(s=>s&&number(s.id)&&label(s.name,80)&&number(s.version)&&[0,1].includes(s.archived)))return reply({},400);
  const ids=new Set(students.map(s=>s.id));
- const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-3](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-3](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
+ const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-7](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-7](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
  const authors=new Set();
  for(const row of marks){
   if(!row||!ids.has(row.pupil)||!label(row.owner,256)||!label(row.author,64)||!number(row.page)||row.page<1||row.page>604||

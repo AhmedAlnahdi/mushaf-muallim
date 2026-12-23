@@ -18,7 +18,7 @@ function teacher(request){
  return {owner,author};
 }
 // Colour index, then x,y steps. See strokeArt in dist/app.js.
-const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-3](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-3](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
+const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-7](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-7](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
 const next='(SELECT COALESCE(MAX(revision),0)+1 FROM marks)';
 const available='(SELECT COUNT(*) FROM marks WHERE pupil=? AND page=? AND grouping=? AND removed=0)<2';
 async function edit(db,user,pupil,body){
@@ -30,7 +30,13 @@ async function edit(db,user,pupil,body){
   if(typeof id!=='string'||!/^\d{1,3}:\d{1,3}:\d{1,3}$/.test(id)||!integer(t,0,6)||!integer(p,0,200)||(t===6?!validInk(ink)||p||topic||note:ink!==undefined)||
      typeof note!=='string'||note.length>400||typeof topic!=='string'||topic.length>60)return answer({},400);
   const grouping=JSON.stringify([id,t,p,topic,t===5?note.normalize('NFC').trim().replace(/\s+/gu,' '):t===6?uid:'']);
-  const payload=JSON.stringify({id,t,p,topic,note,ink,time:Date.now()});
+  // After erasing part of a drawing, keep the date of the teacher's own original.
+  let time=Date.now();
+  if(t===6&&typeof body.from==='string'){
+   const old=await db.prepare('SELECT payload FROM marks WHERE uid=? AND pupil=? AND page=? AND owner=?').bind(body.from,pupil,page,user.owner).first();
+   if(old)time=JSON.parse(old.payload).time;
+  }
+  const payload=JSON.stringify({id,t,p,topic,note,ink,time});
   // The count and insert form a single SQLite statement even under concurrent taps.
   result=await db.prepare('INSERT OR IGNORE INTO marks(uid,pupil,page,owner,author,payload,grouping,revision) SELECT ?,?,?,?,?,?,?,'+next+' WHERE '+available)
    .bind(uid,pupil,page,user.owner,user.author,payload,grouping,pupil,page,grouping).run();

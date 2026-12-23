@@ -7,6 +7,14 @@ const shared=(()=>{
  let cursor=0,author='',busy=false,dirty=false,timer,student,conflict=false;
  const url=()=>'/api/marks?pupil='+student;
  const pending=()=>queue.length>0;
+ // Check quickly while the teacher is working, then rarely to protect the free quota.
+ const idleAfter=60000;
+ let touched=Date.now();
+ function wake(){
+  const idle=Date.now()-touched>idleAfter;
+  touched=Date.now();
+  if(idle)update();
+ }
  function status(text){
   $('syncState').textContent=text;
   $('saved').textContent=text;
@@ -98,7 +106,7 @@ const shared=(()=>{
    return false;
   }finally{
    busy=false;
-   timer=setTimeout(update,failures?Math.min(60000,1500*2**Math.min(6,failures)):pending()?500:2500);
+   timer=setTimeout(update,failures?Math.min(60000,1500*2**Math.min(6,failures)):pending()?500:Date.now()-touched>idleAfter?30000:5000);
   }
  }
  function save(p,marks,e){
@@ -110,6 +118,7 @@ const shared=(()=>{
   records.set(e.uid,optimistic);
   const op={uid:e.uid,page:p,action:fresh?'add':deleted?'remove':'restore',optimistic};
   if(fresh)op.mark={id:e.id,t:e.t,p:eventPosition(e),topic:e.topic,note:e.note,...(e.t===6&&{ink:e.ink})};
+  if(fresh&&e.from)op.from=e.from;
   const durable=protection.persist(student,op);
   queue.push(op);
   undoable.set(p,marks.redo.map(i=>marks.removed[i].uid));
@@ -128,7 +137,8 @@ const shared=(()=>{
    return false;
   }
   D.addEventListener('close',()=>setTimeout(apply,0));
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){touched=Date.now();update()}});
+  for(const type of ['pointerdown','keydown'])document.addEventListener(type,wake,{capture:true,passive:true});
   window.addEventListener('online',update);
   window.addEventListener('pageshow',e=>{if(e.persisted)update()});
   window.addEventListener('beforeunload',e=>{if(queue.some(o=>!o.storageKey)){e.preventDefault();e.returnValue=''}});

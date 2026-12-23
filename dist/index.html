@@ -6,18 +6,19 @@
 <meta name="theme-color" content="#103f38">
 <link rel="icon" href="data:,">
 <title>مصحف المعلّم | مصاحف الطلاب</title>
-<link rel="stylesheet" href="style.css?v=draw1">
+<link rel="stylesheet" href="style.css?v=draw3">
 
 <script defer src="harakat.js?v=madd8"></script>
 <script defer src="geometry.js?v=1"></script>
 <script defer src="circles.js?v=3"></script>
 <link rel="stylesheet" href="copies.css?v=6">
 <script defer src="protection.js?v=2"></script>
-<script defer src="shared.js?v=7"></script>
+<script defer src="shared.js?v=8"></script>
 <script defer src="copies.js?v=9"></script>
-<script defer src="app.js?v=draw2"></script>
+<script defer src="app.js?v=draw3"></script>
 <link rel="stylesheet" href="analysis.css?v=1">
 <script defer src="analysis.js?v=2"></script>
+<script defer src="share.js?v=1"></script>
 </head>
 <body class="mushaf">
 <section id="circle" hidden>
@@ -70,6 +71,7 @@
  <div class="bookNav" id="bookNav">
   <label><select id="chapter" aria-label="انتقل إلى سورة" disabled></select><i data-icon="down"></i></label>
   <label><select id="part" aria-label="انتقل إلى جزء" disabled></select><i data-icon="down"></i></label>
+  <button type="button" id="share" hidden>مشاركة الصفحة</button>
   <button type="button" id="debug" aria-pressed="false" disabled>فحص الصفحة</button>
   <a href="review.html" id="inspect" aria-label="مراجعة الحركات">المراجعة</a>
  </div>

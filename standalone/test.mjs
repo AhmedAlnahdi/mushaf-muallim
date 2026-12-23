@@ -39,13 +39,22 @@ await call('/api/import',second,backup,403);
 await call('/api/students',second,{id:22,action:'remove',version:1},403);
 await call('/api/marks?pupil=22',second,mark);
 await call('/api/marks?pupil=22',owner,{...mark,uid:crypto.randomUUID()},409);
-const drawing={uid:crypto.randomUUID(),action:'add',page:1,mark:{id:'1:1:3',t:6,p:0,note:'',topic:'',ink:'0 10,-20 5,6 -7,8;3 1,2 3,4'}};
+const drawing={uid:crypto.randomUUID(),action:'add',page:1,mark:{id:'1:1:3',t:6,p:0,note:'',topic:'',ink:'0 10,-20 5,6 -7,8;7 1,2 3,4'}};
 for(let i=0;i<3;i++)await call('/api/marks?pupil=23',second,{...drawing,uid:crypto.randomUUID()});
 for(const ink of [undefined,'','<path>','9 1,2 3,4','0 1,2','0 1,2 3,4;','0 1,2'+' 3,4'.repeat(800)])
  await call('/api/marks?pupil=23',second,{...drawing,uid:crypto.randomUUID(),mark:{...drawing.mark,ink}},400);
 await call('/api/marks?pupil=23',second,{...mark,uid:crypto.randomUUID(),mark:{...mark.mark,ink:drawing.mark.ink}},400);
 const drawn=(await (await call('/api/marks?pupil=23',owner)).json()).changes.filter(e=>e.t===6);
 assert.deepEqual(drawn.map(e=>e.ink),Array(3).fill(drawing.mark.ink));
+assert.equal((await (await call('/api/marks?pupil=23&after='+(drawn.at(-1).revision-1),third)).json()).changes[0].mine,0);
+await new Promise(resolve=>setTimeout(resolve,5));
+// Only the author's own original supplies the date of a partly erased drawing.
+for(const [who,same] of [[second,true],[third,false]]){
+ const uid=crypto.randomUUID();
+ await call('/api/marks?pupil=23',who,{...drawing,uid,from:drawn[0].uid});
+ const copy=(await (await call('/api/marks?pupil=23',owner)).json()).changes.find(e=>e.uid===uid);
+ assert.equal(copy.time===drawn[0].time,same);
+}
 const changes=(await (await call('/api/marks?pupil=22',owner)).json()).changes;
 assert.equal(changes[0].mine,1);assert.equal(changes[1].mine,0);assert.equal(changes[1].author,'المعلم الثاني');
 const reset=await (await call('/api/teacher',owner,{action:'reset',id:teacher.id})).json();

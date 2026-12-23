@@ -154,7 +154,8 @@ function record(w,t,p=0,topic='',note=''){
 }
 // Freehand strokes use the word's own coordinates, in tens of units: "colour x,y dx,dy …;…"
 const inkColors=['#be3129','#1564ad','#2b2b2b','#7b3fa0'],inkNames=['أحمر','أزرق','أسود','بنفسجي'],inkLimit=3000;
-let drawing=null,inkColor=0;
+let drawing=null,inkColor=0,thinInk=false;
+const ownDrawing=e=>e.t===6&&e.mine!==0;
 function simplify(points,tolerance){
  if(points.length<3)return points;
  const a=points[0],b=points.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -175,25 +176,52 @@ function encodeStroke(points,color){
   if(text.length<=inkLimit)return text;
  }
 }
+function strokePoints(stroke){
+ let x=0,y=0;
+ return stroke.split(' ').slice(1).map(step=>{const [u,v]=step.split(',').map(Number);x+=u*10;y+=v*10;return [x,y]});
+}
+// Colours 4–7 repeat 0–3 with the thin pen.
 function strokeArt(ink){
  return String(ink||'').split(';').map(stroke=>{
-  const [color,...steps]=stroke.split(' ');
-  let x=0,y=0;
-  const points=steps.map(step=>{const [u,v]=step.split(',').map(Number);x+=u*10;y+=v*10;return [x,y]});
+  const pen=Number(stroke[0]),points=strokePoints(stroke);
   if(points.length<2||!points.flat().every(Number.isFinite))return '';
   let path='M'+points[0];
   for(let i=1;i<points.length-1;i++)path+='Q'+points[i]+' '+(points[i][0]+points[i+1][0])/2+' '+(points[i][1]+points[i+1][1])/2;
-  return '<path d="'+path+'L'+points.at(-1)+'" stroke="'+(inkColors[color]||inkColors[0])+'"/>';
+  return '<path d="'+path+'L'+points.at(-1)+'" stroke="'+(inkColors[pen%4]||inkColors[0])+'" stroke-width="'+inkWidth(pen)+'"/>';
  }).join('');
 }
-const strokeGroup=art=>'<g fill="none" stroke-width="80" stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
+const inkWidth=pen=>pen>3?45:80;
+const strokeGroup=art=>'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
+function touchesStroke(stroke,x,y,reach){
+ const points=strokePoints(stroke);
+ return points.slice(1).some(([bx,by],i)=>{
+  const [ax,ay]=points[i],dx=bx-ax,dy=by-ay;
+  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(x-ax-t*dx,y-ay-t*dy)<=reach;
+ });
+}
 // One visit to the enlarged word is one record, however many strokes it contains.
+const erased=d=>d.saved.filter(item=>item.strokes.join(';')!==item.e.ink&&history.includes(item.e));
+const changedDrawing=()=>!!drawing&&(drawing.strokes.length>0||erased(drawing).length>0);
 function commitDrawing(){
  const pending=drawing;drawing=null;
- if(!pending?.strokes.length||reader||words.get(pending.w.id)!==pending.w)return;
- const event={id:pending.w.id,t:6,p:0,topic:'',note:'',ink:pending.strokes.join(';'),time:Date.now()};
- history.push(event);redo=[];shown=true;
- save(event);notify(local?'حُفظ الرسم':'التخزين غير متاح، العلامات مؤقتة فقط');
+ if(!pending||reader||words.get(pending.w.id)!==pending.w)return;
+ const edits=erased(pending);
+ if(!pending.strokes.length&&!edits.length)return;
+ const add=(ink,old)=>{
+  const event={id:pending.w.id,t:6,p:0,topic:'',note:'',ink,time:old?.time||Date.now()};
+  // The server copies the original date from the record this one replaces.
+  if(old?.uid)event.from=old.uid;
+  history.push(event);history.sort((a,b)=>a.time-b.time);save(event);
+ };
+ redo=[];shown=true;
+ // Keep the complete original among the cancelled records.
+ for(const {e,strokes} of edits){
+  removed.push(e);history.splice(history.indexOf(e),1);save(e);
+  if(strokes.length)add(strokes.join(';'),e);
+ }
+ if(pending.strokes.length)add(pending.strokes.join(';'));
+ notify(local?(pending.strokes.length?'حُفظ الرسم':'حُفظ المسح'):'التخزين غير متاح، العلامات مؤقتة فقط');
 }
 function drawingPad(w){
  const svg=content.querySelector('.wordView svg'),{x,y,width,height}=svg.viewBox.baseVal;
@@ -205,48 +233,76 @@ function drawingPad(w){
   book[current].filter(n=>n!==w&&n.y===w.y&&n.x-w.x<right&&n.x-w.x+n.width>left).map(n=>'<g transform="translate('+(n.x-w.x)+' 0)">'+art(n)+'</g>').join('')+'</g>');
  svg.insertAdjacentHTML('beforeend',strokeGroup('<g></g><path/>'));
  const [done,live]=svg.lastElementChild.children;
- const state=drawing={w,strokes:[]};
- const pens=content.querySelectorAll('[data-pen]'),undo=$('undoStroke');
- function refreshPad(){done.innerHTML=strokeArt(state.strokes.join(';'));undo.disabled=!state.strokes.length}
- function choosePen(n){inkColor=n;pens.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pen===n))}
- pens.forEach(b=>b.onclick=()=>choosePen(+b.dataset.pen));
- undo.onclick=()=>{state.strokes.pop();refreshPad()};
+ const saved=history.filter(e=>e.id===w.id&&ownDrawing(e)).map(e=>({e,strokes:e.ink.split(';')}));
+ const state=drawing={w,strokes:[],saved},steps=[];
+ const pens=content.querySelectorAll('[data-pen]'),undo=$('undoStroke'),thin=$('thinPen'),eraser=$('eraser');
+ let erasing=false;
+ state.refresh=()=>{
+  done.innerHTML=strokeArt([...saved.flatMap(item=>item.strokes),...state.strokes].join(';'));
+  undo.disabled=!steps.length;
+  eraser.disabled=!erasing&&!state.strokes.length&&!saved.some(item=>item.strokes.length);
+ };
+ // Undo covers strokes and erasing since the word was opened.
+ state.remember=()=>steps.push([state.strokes.slice(),saved.map(item=>item.strokes.slice())]);
+ function choosePen(n=inkColor){
+  inkColor=n;
+  pens.forEach(b=>b.setAttribute('aria-pressed',!erasing&&+b.dataset.pen===n));
+  thin.setAttribute('aria-pressed',thinInk);eraser.setAttribute('aria-pressed',erasing);
+  state.refresh();
+ }
+ pens.forEach(b=>b.onclick=()=>{erasing=false;choosePen(+b.dataset.pen)});
+ thin.onclick=()=>{thinInk=!thinInk;erasing=false;choosePen()};
+ eraser.onclick=()=>{erasing=!erasing;choosePen()};
+ undo.onclick=()=>{
+  const [strokes,old]=steps.pop();
+  state.strokes=strokes;saved.forEach((item,i)=>{item.strokes=old[i]});
+  state.refresh();
+ };
  $('drawn').onclick=()=>{commitDrawing();D.close()};
- choosePen(inkColor);refreshPad();
+ choosePen();
  let points=null,pointer;
  const point=e=>{
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   return [Math.min(right,Math.max(left,p.x)),Math.min(bottom,Math.max(y,p.y))];
  };
+ function erase([a,b]){
+  const reach=12/svg.getScreenCTM().a,hit=s=>touchesStroke(s,a,b,reach);
+  if(![state.strokes,...saved.map(item=>item.strokes)].some(list=>list.some(hit)))return;
+  state.remember();
+  state.strokes=state.strokes.filter(s=>!hit(s));
+  for(const item of saved)item.strokes=item.strokes.filter(s=>!hit(s));
+  state.refresh();
+ }
  svg.addEventListener('pointerdown',e=>{
   if(points||e.button!==0)return;
   e.preventDefault();pointer=e.pointerId;
   try{svg.setPointerCapture(pointer)}catch{}
   points=[point(e)];
+  if(erasing)erase(points[0]);
  });
  svg.addEventListener('pointermove',e=>{
   if(!points||e.pointerId!==pointer)return;
-  const steps=e.getCoalescedEvents?.()||[];
-  for(const step of steps.length?steps:[e])points.push(point(step));
-  live.setAttribute('stroke',inkColors[inkColor]);live.setAttribute('d','M'+points.join('L'));
+  const moves=e.getCoalescedEvents?.()||[];
+  for(const step of moves.length?moves:[e]){
+   if(erasing)erase(point(step));else points.push(point(step));
+  }
+  if(erasing)return;
+  live.setAttribute('stroke',inkColors[inkColor]);live.setAttribute('stroke-width',inkWidth(thinInk?4:0));
+  live.setAttribute('d','M'+points.join('L'));
  });
  function finish(e){
   if(!points||e.pointerId!==pointer)return;
   const stroke=points;points=null;live.removeAttribute('d');
-  if(e.type==='pointercancel'||drawing!==state)return;
+  if(e.type==='pointercancel'||drawing!==state||erasing)return;
   const size=k=>Math.max(...stroke.map(p=>p[k]))-Math.min(...stroke.map(p=>p[k]));
   // Ignore a resting finger or a plain tap.
   if(Math.max(size(0),size(1))*svg.getScreenCTM().a<6)return;
-  const text=encodeStroke(stroke,inkColor);
+  const text=encodeStroke(stroke,inkColor+(thinInk?4:0));
   if([...state.strokes,text].join(';').length>inkLimit){
    // A full record is saved and drawing continues in a new one.
    commitDrawing();menu(w);
-   drawing.strokes.push(text);
-   $('undoStroke').disabled=false;
-   content.querySelector('.wordView svg').lastElementChild.firstElementChild.innerHTML=strokeArt(text);
-   return;
   }
-  state.strokes.push(text);refreshPad();
+  drawing.remember();drawing.strokes.push(text);drawing.refresh();
  }
  svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
  // Safari needs this to keep the sheet still while a finger draws.
@@ -254,7 +310,7 @@ function drawingPad(w){
 }
 // The phone may close a background tab, so keep unfinished drawings first.
 function keepDrawing(){
- const w=drawing?.strokes.length&&drawing.w;
+ const w=changedDrawing()&&drawing.w;
  if(!w)return;
  commitDrawing();if(D.open)menu(w);
 }
@@ -438,15 +494,15 @@ function dialog(title,html,back=null){
 $('close').onclick=()=>D.close();
 D.onclick=e=>{if(e.target!==D)return;const r=D.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)D.close()};
 D.onclose=()=>{commitDrawing();selected=null;document.querySelector('.selected')?.classList.remove('selected')};
-function card(w,pick=false){
- return '<div class="wordView '+(pick?'pick':'')+'">'+sample(w,pick)+'</div><div class="ref">'+ref(w)+'</div>';
+function card(w,pick=false,preview=null){
+ return '<div class="wordView '+(pick?'pick':'')+'">'+sample(w,pick,false,preview)+'</div><div class="ref">'+ref(w)+'</div>';
 }
 function menu(w){
  commitDrawing();
  selected=w;
  const items=history.filter(e=>e.id===w.id);
  const all=[...words.values()], index=all.indexOf(w);
- dialog('تحديد الخطأ',card(w)+'<div class="pens" role="group" aria-label="الرسم على الكلمة">'+inkColors.map((c,i)=>'<button data-pen="'+i+'" aria-label="قلم '+inkNames[i]+'" style="--pen:'+c+'"></button>').join('')+'<button id="undoStroke">تراجع</button><button id="drawn">تم</button></div><div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
+ dialog('تحديد الخطأ',card(w,false,aggregate(items.filter(e=>!ownDrawing(e))))+'<div class="pens" role="group" aria-label="الرسم على الكلمة">'+inkColors.map((c,i)=>'<button data-pen="'+i+'" aria-label="قلم '+inkNames[i]+'" style="--pen:'+c+'"></button>').join('')+'<button id="thinPen">رفيع</button></div><div class="pens"><button id="undoStroke">تراجع</button><button id="eraser">ممحاة</button><button id="drawn">تم</button></div><div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
  const view=content.querySelector('.wordView'),box=content.querySelector('.ref');
  view.classList.add('draw');box.classList.add('wordNav');
  for(const step of [-1,1]){
@@ -626,7 +682,7 @@ function showHistory(w,archive=false){
  for(const e of archive?cancelled:items)content.append(recordRow(e,false,w,archive));
 }
 $('viewLog').onclick=$('mobileLog').onclick=()=>showHistory();
-$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. «تراجع» تحت الكلمة يلغي آخر خط قبل الحفظ.</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. يمكن تسجيل الخطأ أو الملاحظة نفسها مرتين فقط للكلمة نفسها لكل طالب. عند التكرار تصبح العلامة عريضة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من التسجيلات الملغاة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
+$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. اختر «ممحاة» ثم المس خطًا من رسمك لمسحه وحده، واختر «رفيع» لخط أدقّ. «تراجع» تحت الكلمة يلغي آخر خطوة قبل الحفظ. لإرسال الصفحة صورةً اختر «مشاركة الصفحة».</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. يمكن تسجيل الخطأ أو الملاحظة نفسها مرتين فقط للكلمة نفسها لكل طالب. عند التكرار تصبح العلامة عريضة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من التسجيلات الملغاة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
 function setDestination(id,value){
  const select=$(id);
  // A placeholder lets the reader jump to the start of their current sura or juz.

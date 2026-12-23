@@ -168,6 +168,13 @@ html{scrollbar-gutter:stable}
 .pens button{min-height:44px;min-width:44px;border:1px solid var(--line);padding:0 13px}
 .pens [data-pen]{width:44px;padding:0;border:5px solid #fffefa;border-radius:50%;background:var(--pen);box-shadow:0 0 0 1px var(--line)}
 .pens [data-pen][aria-pressed=true]{box-shadow:0 0 0 3px var(--green)}
+.pens+.pens{margin-top:8px}.pens+.pens button{flex:1}
+.pens [aria-pressed=true]:not([data-pen]){background:#e0f0e7;border-color:var(--green);color:var(--green)}
+.pens button:disabled{opacity:.45}
+.sharePreview{min-height:120px;display:grid;place-items:center;color:var(--muted)}
+.sharePreview img{display:block;max-width:100%;max-height:58dvh;border:1px solid var(--line);border-radius:8px}
+.shareNow{display:flex;justify-content:center;text-decoration:none;background:var(--green);color:#fff;border-radius:10px}
+#share{background:#e3ebe1;border:1px solid #c9d8cd;color:#164d41;font-weight:bold;white-space:nowrap}
 .pens #drawn{background:var(--green);color:#fff;font-weight:bold}
 .record.drawn>svg{width:92px;height:64px}
 @media(max-width:780px), (orientation:landscape) and (pointer:coarse) and (max-height:500px){html{scrollbar-gutter:auto}.wordView.pick>svg{height:164px}.bottomhint{margin-top:6px}main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}}
