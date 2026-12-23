@@ -167,8 +167,8 @@ function simplify(points,tolerance){
  });
  return far>tolerance?[...simplify(points.slice(0,index+1),tolerance).slice(0,-1),...simplify(points.slice(index),tolerance)]:[a,b];
 }
-function encodeStroke(points,color){
- for(let tolerance=14;;tolerance*=1.6){
+function encodeStroke(points,color,tolerance=14){
+ for(;;tolerance*=1.6){
   let x=0,y=0;
   const text=color+simplify(points,tolerance).map(p=>{
    const u=Math.round(p[0]/10),v=Math.round(p[1]/10),step=' '+(u-x)+','+(v-y);
@@ -193,13 +193,37 @@ function strokeArt(ink){
 }
 const inkWidth=pen=>pen>3?45:80;
 const strokeGroup=art=>'<g fill="none" stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
-function touchesStroke(stroke,x,y,reach){
- const points=strokePoints(stroke);
- return points.slice(1).some(([bx,by],i)=>{
-  const [ax,ay]=points[i],dx=bx-ax,dy=by-ay;
-  const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
-  return Math.hypot(x-ax-t*dx,y-ay-t*dy)<=reach;
- });
+// Close points along the curve as strokeArt draws it.
+function traceStroke(stroke){
+ const p=strokePoints(stroke),middle=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],out=[p[0]];
+ const curve=(a,c,b)=>{
+  const n=Math.max(1,Math.ceil((Math.hypot(c[0]-a[0],c[1]-a[1])+Math.hypot(b[0]-c[0],b[1]-c[1]))/25));
+  for(let k=1;k<=n;k++){const t=k/n,u=1-t;out.push([0,1].map(z=>u*u*a[z]+2*u*t*c[z]+t*t*b[z]))}
+ };
+ let from=p[0];
+ for(let i=1;i<p.length-1;i++){const to=middle(p[i],p[i+1]);curve(from,p[i],to);from=to}
+ curve(from,middle(from,p.at(-1)),p.at(-1));
+ return out;
+}
+// Remove only what lies under the eraser's path from a to b. Returns null when nothing was touched.
+function cutStroke(points,a,b,reach,crumb){
+ const dx=b[0]-a[0],dy=b[1]-a[1],pieces=[[]];
+ let touched=false;
+ for(const [x,y] of points){
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+  if(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)>reach)pieces.at(-1).push([x,y]);
+  else{touched=true;if(pieces.at(-1).length)pieces.push([])}
+ }
+ const length=l=>l.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-l[i][0],p[1]-l[i][1]),0);
+ return touched?pieces.filter(l=>l.length>1&&length(l)>=crumb):null;
+}
+// Cutting can lengthen a full record, so spread its strokes over as many records as needed.
+function inkRecords(strokes){
+ const out=[];
+ for(const s of strokes){
+  if(out.length&&out.at(-1).length+1+s.length<=inkLimit)out[out.length-1]+=';'+s;else out.push(s);
+ }
+ return out;
 }
 // One visit to the enlarged word is one record, however many strokes it contains.
 const erased=d=>d.saved.filter(item=>item.strokes.join(';')!==item.e.ink&&history.includes(item.e));
@@ -219,9 +243,9 @@ function commitDrawing(){
  // Keep the complete original among the cancelled records.
  for(const {e,strokes} of edits){
   removed.push(e);history.splice(history.indexOf(e),1);save(e);
-  if(strokes.length)add(strokes.join(';'),e);
+  for(const ink of inkRecords(strokes))add(ink,e);
  }
- if(pending.strokes.length)add(pending.strokes.join(';'));
+ for(const ink of inkRecords(pending.strokes))add(ink);
  notify(local?(pending.strokes.length?'حُفظ الرسم':'حُفظ المسح'):'التخزين غير متاح، العلامات مؤقتة فقط');
 }
 function drawingPad(w){
@@ -261,17 +285,30 @@ function drawingPad(w){
  };
  $('drawn').onclick=()=>{commitDrawing();D.close()};
  choosePen();
- let points=null,pointer;
+ let points=null,pointer,wiped=false;
+ const traces=new Map();
  const point=e=>{
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
   return [Math.min(right,Math.max(left,p.x)),Math.min(bottom,Math.max(y,p.y))];
  };
- function erase([a,b]){
-  const reach=12/svg.getScreenCTM().a,hit=s=>touchesStroke(s,a,b,reach);
-  if(![state.strokes,...saved.map(item=>item.strokes)].some(list=>list.some(hit)))return;
-  state.remember();
-  state.strokes=state.strokes.filter(s=>!hit(s));
-  for(const item of saved)item.strokes=item.strokes.filter(s=>!hit(s));
+ function erase(to){
+  const scale=svg.getScreenCTM().a,from=points[0];points=[to];
+  live.setAttribute('stroke','#8b938c');live.setAttribute('stroke-width',1.5/scale);
+  const r=12/scale;
+  live.setAttribute('d','M'+(to[0]-r)+' '+to[1]+'a'+r+' '+r+' 0 1 0 '+2*r+' 0a'+r+' '+r+' 0 1 0 '+-2*r+' 0');
+  let changed=false;
+  const wipe=list=>list.flatMap(s=>{
+   // Cut the traced curve, not its shortened copy, so the rest never drifts during one wipe.
+   if(!traces.has(s))traces.set(s,traceStroke(s));
+   const pieces=cutStroke(traces.get(s),from,to,r+inkWidth(+s[0])/2,8/scale);
+   if(!pieces)return [s];
+   changed=true;
+   return pieces.map(l=>{const text=encodeStroke(l,s[0],6);traces.set(text,l);return text});
+  });
+  const strokes=wipe(state.strokes),old=saved.map(item=>wipe(item.strokes));
+  if(!changed)return;
+  if(!wiped){state.remember();wiped=true}
+  state.strokes=strokes;saved.forEach((item,i)=>{item.strokes=old[i]});
   state.refresh();
  }
  svg.addEventListener('pointerdown',e=>{
@@ -279,7 +316,7 @@ function drawingPad(w){
   e.preventDefault();pointer=e.pointerId;
   try{svg.setPointerCapture(pointer)}catch{}
   points=[point(e)];
-  if(erasing)erase(points[0]);
+  if(erasing){wiped=false;traces.clear();erase(points[0])}
  });
  svg.addEventListener('pointermove',e=>{
   if(!points||e.pointerId!==pointer)return;
