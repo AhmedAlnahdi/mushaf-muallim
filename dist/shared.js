@@ -97,7 +97,7 @@ const shared=(()=>{
    // Overlay taps made while a pull was in flight until the server confirms them.
    for(const op of queue)records.set(op.uid,op.optimistic);
    apply();
-   if(conflict){notify('سُجّلت العلامة مرتين بالفعل');conflict=false}
+   if(conflict){notify('بلغ تكرار هذه العلامة الحدّ الأقصى');conflict=false}
    failures=0;status(pending()?'جارٍ الحفظ…':protection.outstanding(student)?'بانتظار المزامنة':'متزامن');
    return true;
   }catch{

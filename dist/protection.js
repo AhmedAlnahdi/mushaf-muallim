@@ -80,7 +80,7 @@ const protection=(()=>{
      if(blocked.has(pupil))continue;
      try{
       const reply=await post(pupil,body);
-      if(reply.limit)notify('علامة مكرّرة مرتين بالفعل');
+      if(reply.limit)notify('بلغ تكرار إحدى العلامات الحدّ الأقصى');
       localStorage.removeItem(key);
      }catch{blocked.add(pupil)}
     }

@@ -20,7 +20,7 @@ function teacher(request){
 // Colour index, then x,y steps. See strokeArt in dist/app.js.
 const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-7](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-7](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
 const next='(SELECT COALESCE(MAX(revision),0)+1 FROM marks)';
-const available='(SELECT COUNT(*) FROM marks WHERE pupil=? AND page=? AND grouping=? AND removed=0)<2';
+const available='(SELECT COUNT(*) FROM marks WHERE pupil=? AND page=? AND grouping=? AND removed=0)<50';
 async function edit(db,user,pupil,body){
  const {uid,page,action}=body;
  if(typeof uid!=='string'||!/^[a-f0-9-]{36}$/.test(uid)||!integer(page,1,604))return answer({},400);

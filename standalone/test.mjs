@@ -38,7 +38,13 @@ await call('/api/teacher',second,{action:'revoke',id:teacher.id},403);
 await call('/api/import',second,backup,403);
 await call('/api/students',second,{id:22,action:'remove',version:1},403);
 await call('/api/marks?pupil=22',second,mark);
-await call('/api/marks?pupil=22',owner,{...mark,uid:crypto.randomUUID()},409);
+// Repeats are kept with their own dates, up to the safety cap.
+const repeat=()=>({...mark,uid:crypto.randomUUID(),mark:{...mark.mark,id:'1:2:2'}});
+await Promise.all(Array.from({length:49},()=>call('/api/marks?pupil=23',second,repeat())));
+const last=repeat();
+await call('/api/marks?pupil=23',owner,last);
+await call('/api/marks?pupil=23',owner,last);
+await call('/api/marks?pupil=23',owner,repeat(),409);
 const drawing={uid:crypto.randomUUID(),action:'add',page:1,mark:{id:'1:1:3',t:6,p:0,note:'',topic:'',ink:'0 10,-20 5,6 -7,8;7 1,2 3,4'}};
 for(let i=0;i<3;i++)await call('/api/marks?pupil=23',second,{...drawing,uid:crypto.randomUUID()});
 for(const ink of [undefined,'','<path>','9 1,2 3,4','0 1,2','0 1,2 3,4;','0 1,2'+' 3,4'.repeat(800)])

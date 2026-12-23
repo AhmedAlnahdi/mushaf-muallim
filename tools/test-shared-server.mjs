@@ -34,7 +34,6 @@ assert.equal((await call(mark,'a','https://example.com')).status,403);
 assert.equal((await call(mark)).status,200);
 assert.equal((await call(mark)).status,200);
 assert.equal((await call({...mark,uid:crypto.randomUUID()},'b')).status,200);
-assert.equal((await call({...mark,uid:crypto.randomUUID()},'b')).status,409);
 assert.equal((await call({...mark,action:'remove'},'b')).status,403);
 assert.equal((await call({...mark,action:'remove'})).status,200);
 assert.equal((await call({...mark,action:'restore'})).status,200);
