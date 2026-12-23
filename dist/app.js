@@ -702,26 +702,32 @@ function recordRow(e,short=false,filter=null,inactive=false,choosing=false){
   if(inactive&&noteFull(e)){b.disabled=true;b.textContent='الحدّ الأقصى'}
   b.onclick=()=>{
    if(!inactive){deleteOptions({id:e.id,entry:e,filter,fromLog:true});return}
-   const y=D.scrollTop;restore(e);showHistory(filter,true);D.scrollTop=y;
+   const y=D.scrollTop;restore(e);showDeleted();D.scrollTop=y;
   };
   item.append(b);
  }
  if(short)item.onclick=()=>{selected=w;showHistory(w)};
  return item;
 }
-function showHistory(w,archive=false){
+function showHistory(w){
  const items=history.filter(e=>!w||e.id===w.id).reverse();
  dialog(w?'سجلّ الكلمة':'سجلّ الوجه · '+ar(current),(w?card(w):'')+'<p class="helptext">'+safe(studentName())+' · '+(items.length?'عدد التسجيلات '+ar(items.length):'لا توجد تسجيلات')+'</p>',w&&!reader?()=>menu(w):null);
- const cancelled=removed.filter(e=>!w||e.id===w.id).reverse();
- if(!reader&&cancelled.length){
-   const b=document.createElement('button');b.className='rowlink';
-   b.textContent=archive?'العودة إلى التسجيلات':'التسجيلات الملغاة ('+ar(cancelled.length)+')';
-   b.onclick=()=>showHistory(w,!archive);content.append(b);
- }else archive=false;
- for(const e of archive?cancelled:items)content.append(recordRow(e,false,w,archive));
+ for(const e of items)content.append(recordRow(e,false,w));
+}
+// Deleted marks stay out of the daily logs. They are kept here in case one matters later.
+function showDeleted(){
+ const items=removed.slice().reverse();
+ dialog('المحذوف من صفحة '+ar(current),'<p class="helptext">'+safe(studentName())+' · '+(items.length?'يمكنك إعادة أي علامة إلى مكانها بتاريخها الأصلي.':'لا توجد علامات محذوفة في هذه الصفحة.')+'</p>',()=>$('more').onclick());
+ for(const e of items)content.append(recordRow(e,false,null,true));
 }
 $('viewLog').onclick=$('mobileLog').onclick=()=>showHistory();
-$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. اختر «ممحاة» ثم المس خطًا من رسمك لمسحه وحده، واختر «رفيع» لخط أدقّ. «تراجع» تحت الكلمة يلغي آخر خطوة قبل الحفظ. لإرسال الصفحة صورةً اختر «مشاركة الصفحة».</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. إذا تكرّر الخطأ نفسه فسجّله كل مرة. تبقى على الصفحة علامة واحدة عريضة، ويحفظ سجلّ الكلمة تاريخ كل مرة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من التسجيلات الملغاة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
+$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>{
+ dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. اختر «ممحاة» ثم مرّر إصبعك على الجزء الذي تريد مسحه من رسمك، واختر «رفيع» لخط أدقّ. «تراجع» تحت الكلمة يلغي آخر خطوة قبل الحفظ. لإرسال الصفحة صورةً اختر «مشاركة الصفحة».</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. إذا تكرّر الخطأ نفسه فسجّله كل مرة. تبقى على الصفحة علامة واحدة عريضة، ويحفظ سجلّ الكلمة تاريخ كل مرة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من زر ⋯ في القائمة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
+ if(reader||checking||!removed.length)return;
+ const b=document.createElement('button');b.className='rowlink';b.id='deleted';
+ b.textContent='العلامات المحذوفة من هذه الصفحة ('+ar(removed.length)+')';
+ b.onclick=showDeleted;content.prepend(b);
+};
 function setDestination(id,value){
  const select=$(id);
  // A placeholder lets the reader jump to the start of their current sura or juz.

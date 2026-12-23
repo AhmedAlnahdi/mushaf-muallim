@@ -2,7 +2,7 @@
 .dashboard>header,.dashboard>main,#studentsLink,#markedPages,#copyName,.studentCopy .cap .brand,.studentCopy .account,.studentCopy #debug,.studentCopy #inspect{display:none}
 #circle .wrap{width:min(980px,94%);margin:auto}
 .mast{background:white;border-bottom:1px solid #e1e6dc;padding-top:env(safe-area-inset-top)}
-.mast .wrap,.copy,.pageIndex button{display:flex;align-items:center}
+.mast .wrap,.copy{display:flex;align-items:center}
 .mast .wrap{height:72px;justify-content:space-between}
 .mast .brand svg{color:#b18b4b}
 .mast a{font-weight:bold;text-decoration:none;padding:7px 14px;border:1px solid #dce5dc;border-radius:12px}
@@ -12,10 +12,10 @@
 .shelf{border:1px solid #e0e6dc;border-radius:19px;padding:20px 22px;background:white;box-shadow:0 4px 12px #1e452706}
 #rosterSearch{width:100%;padding:10px 14px;border-radius:10px;margin-bottom:14px;border:1px solid #dbe2dc;background:#fafbf8;font-size:16px}
 #roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
-.copy,.pageIndex button{gap:12px;padding:14px 4px;border-top:1px solid #eaf0ea;color:var(--ink);text-decoration:none;width:100%;font-size:16px;justify-content:flex-start}
-.copy:hover,.pageIndex button:hover{background:#f5faf7}
-.copy span,.pageIndex b{margin-left:auto}
-.copy small,.pageIndex small,.device{display:block;color:#64756c;font-size:12px}
+.copy{gap:12px;padding:14px 4px;border-top:1px solid #eaf0ea;color:var(--ink);text-decoration:none;width:100%;font-size:16px;justify-content:flex-start}
+.copy:hover{background:#f5faf7}
+.copy span{margin-left:auto}
+.copy small,.device{display:block;color:#64756c;font-size:12px}
 .copy i:first-child{background:#e8f3ed;color:#176451;border-radius:12px;padding:12px}
 .copy .marked{color:#895912;background:#fbf2dc;border-radius:14px;padding:3px 9px}
 .copy i:last-child{color:#87988c}

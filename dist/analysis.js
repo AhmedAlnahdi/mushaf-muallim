@@ -115,16 +115,9 @@
   $('reportCharts').innerHTML=invalid?'<p class="reportEmpty">تاريخ البداية بعد تاريخ النهاية.</p>':charts();
   rows();
  }
- async function jump(p,id){
+ function jump(p,id){
   panel.close();
-  await navigate(p);
-  if(current!==p||!id)return;
-  shown=true;refresh();
-  const hit=$('page').querySelector('.hit[data-key="'+CSS.escape(id)+'"]');
-  if(!hit)return;
-  hit.scrollIntoView({block:'nearest'});
-  hit.classList.add('reportFocus');
-  setTimeout(()=>hit.classList.remove('reportFocus'),3600);
+  return focusWord(p,id);
  }
  $('analyze').onclick=()=>{
   prepare();render();panel.showModal();

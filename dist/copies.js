@@ -202,18 +202,6 @@ const copies=(()=>{
    return rows.map(e=>({...e,page}));
   });
  }
- function index(){
-  const pages=shared.enabled?shared.marked():marked(id,previous);
-  dialog('علامات '+studentName(),pages.length?'<div class="pageIndex"></div>':'<p>لا توجد علامات في هذا المصحف بعد.</p>');
-  for(const p of pages){
-   const records=p===current?history:shared.enabled?shared.page(p).active:(JSON.parse(localStorage.getItem(pageKey(p)))||previous[p]).active;
-   const categories=kinds.filter((_,t)=>records.some(e=>e.t===t));
-   const b=document.createElement('button');
-   b.innerHTML='<b>'+pageName(p)+'</b><small>'+categories.join('، ')+'</small><i>'+ico('left')+'</i>';
-   b.onclick=()=>{D.close();navigate(p)};
-   content.querySelector('.pageIndex').append(b);
-  }
- }
  async function setup(){
   if(!active){
    // Never open a general-purpose local copy on the shared site.
@@ -256,7 +244,7 @@ const copies=(()=>{
   $('kid').replaceChildren(new Option(name));
   $('pupilName').textContent=name;
   document.title='مصحف '+name;
-  $('markedPages').onclick=index;
+  $('markedPages').onclick=()=>showMarks(copies.activeMarks());
   if(shared.enabled)return shared.connect(id);
   window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}});
   window.addEventListener('pageshow',e=>{if(e.persisted&&!pending)load(current)});

@@ -1,0 +1,38 @@
+.marksTotal{text-align:center;color:var(--muted);font-size:13px;margin:0 0 10px}
+.marksFilter{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-bottom:10px}
+.marksFilter[hidden]{display:none}
+.marksFilter button{display:flex;align-items:center;gap:4px;border:1px solid #dbe2d8;border-radius:20px;background:#fffefa;color:var(--ink);font-size:12px;padding:3px 8px;min-height:36px}
+.marksFilter button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.marksFilter i,.suraKinds i,.mistake i{display:inline-flex;color:var(--red)}
+.marksFilter svg,.suraKinds svg,.mistake svg{width:16px;height:16px}
+.marksFilter .k4 i,.suraKinds .k4 i,.mistake.k4 i{color:var(--blue)}
+.marksFilter .k5 i,.suraKinds .k5 i,.mistake.k5 i{color:var(--green)}
+.marksFilter .k6 i,.suraKinds .k6 i,.mistake.k6 i{color:#7a3da0}
+.marksFilter button[aria-pressed=true] i{color:white}
+.markSura{border:1px solid #dfe4d8;border-radius:16px;margin-bottom:10px;background:white;overflow:clip;scroll-margin-top:62px}
+.markSura summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:12px 14px;cursor:pointer;list-style:none;min-height:52px}
+.markSura summary::-webkit-details-marker{display:none}
+.markSura[open] summary{background:#eef5ef}
+.suraName{display:flex;align-items:center;gap:8px;min-width:0}
+.suraName b{font-size:19px}
+.suraName svg{width:18px;height:18px;color:var(--gold);transform:rotate(90deg);transition:transform .15s;flex:none}
+.markSura[open] .suraName svg{transform:none}
+.markSura summary strong{background:#fbf2dc;color:#7f510e;border-radius:14px;padding:3px 11px;font-size:13px;white-space:nowrap}
+.suraKinds{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px 14px;padding-inline-start:26px;font-size:13px;color:var(--muted)}
+.suraKinds span{display:inline-flex;align-items:center;gap:4px}
+.markPage{display:flex;justify-content:space-between;align-items:center;width:100%;border-radius:0;background:#f8f5ea;color:#77602f;font-size:13px;font-weight:bold;padding:6px 14px;min-height:36px}
+.markPage small{font-weight:normal}
+.markRow{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border-radius:0;padding:9px 12px;color:var(--ink);background:none;justify-content:flex-start}
+.markRow+.markRow{border-top:1px solid #edf0e8}
+.markWord{flex:none;width:104px;height:70px;background:#fffdf5;border:1px solid #eee7d3;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.markWord svg{width:96px;height:64px}
+.markBody{flex:1;min-width:0;display:grid;gap:3px}
+.markBody>small{color:var(--muted);font-size:12px}
+.mistakes{display:grid;gap:3px}
+.mistake{display:flex;align-items:flex-start;gap:6px;font-size:15px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+.mistake i{flex:none;margin-top:4px}
+.mistake>span{min-width:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mistake b{flex:none;background:#fae5e1;color:#a32c23;border-radius:10px;padding:0 7px;font-size:13px}
+.mistakeNote{color:var(--muted);font-size:13px;padding-inline-start:22px;overflow-wrap:anywhere}
+.markRow>svg{flex:none;width:16px;height:16px;color:#a5b0a6}
+@media(hover:hover){.markRow:hover{background:#f5faf7}}
