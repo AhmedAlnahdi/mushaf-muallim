@@ -96,6 +96,9 @@ nav{padding:0 0 12px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 dialog{width:min(432px,95vw);border:0;border-radius:22px;padding:0 20px 20px;color:inherit;background:#fffefa;max-height:88dvh;box-shadow:0 15px 60px #17242133;overscroll-behavior:contain}
 body:has(dialog[open]){overflow:hidden}
+html.still,html.still body{overscroll-behavior:none}
+/* Taps and pinch zoom stay available. */
+.still body>header,.still body>main,dialog.still,.still dialog::backdrop{touch-action:pinch-zoom}
 dialog::backdrop{background:#06201c70}
 .dialogTop{position:sticky;top:0;z-index:2;background:#fffefa;padding:12px 0 8px}
 #back:disabled{visibility:hidden}

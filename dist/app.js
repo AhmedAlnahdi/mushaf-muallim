@@ -873,7 +873,20 @@ $('compactMenu').onclick=function(){
  const expanded=document.body.classList.toggle('menuOpen');
  this.setAttribute('aria-expanded',String(expanded));
 };
+// Safari drags even a page that fits the screen. Hold it still, except when it is zoomed or really scrolls.
+function holdStill(){
+ const root=document.documentElement,view=window.visualViewport;
+ const check=()=>{
+  root.classList.toggle('still',(view?.scale||1)<=1.01&&root.scrollHeight-root.clientHeight<=4);
+  D.classList.toggle('still',D.open&&D.scrollHeight-D.clientHeight<=1);
+ };
+ const sizes=new ResizeObserver(check);
+ for(const node of [root,document.body,D,content])sizes.observe(node);
+ view?.addEventListener('resize',check);
+ check();
+}
 async function start(){
+ if(copies.active)holdStill();
  choose(-1);$('kid').disabled=true;
  try{
   [catalogue]=await Promise.all([fetch('pages/index.json?v=1').then(r=>r.json()),getPage(1)]);
