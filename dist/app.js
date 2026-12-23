@@ -199,7 +199,10 @@ function drawingPad(w){
  const svg=content.querySelector('.wordView svg'),{x,y,width,height}=svg.viewBox.baseVal;
  const left=x-250,right=x+width+250,bottom=y+height;
  svg.setAttribute('viewBox',[left,y,right-left,height].join(' '));
- svg.insertAdjacentHTML('afterbegin','<rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="'+height+'" rx="160" fill="#fffdf5"/>');
+ svg.insertAdjacentHTML('afterbegin','<rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="'+height+'" rx="160" fill="#fffdf5"/>'+
+  // Show the printed neighbours at their true distance, so a stroke does not reach them unnoticed.
+  '<clipPath id="padEdge"><rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="'+height+'"/></clipPath><g clip-path="url(#padEdge)" opacity=".3" aria-hidden="true">'+
+  book[current].filter(n=>n!==w&&n.y===w.y&&n.x-w.x<right&&n.x-w.x+n.width>left).map(n=>'<g transform="translate('+(n.x-w.x)+' 0)">'+art(n)+'</g>').join('')+'</g>');
  svg.insertAdjacentHTML('beforeend',strokeGroup('<g></g><path/>'));
  const [done,live]=svg.lastElementChild.children;
  const state=drawing={w,strokes:[]};
