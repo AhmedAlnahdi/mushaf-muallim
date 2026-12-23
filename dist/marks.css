@@ -12,7 +12,7 @@
 .markSura{border:1px solid #dfe4d8;border-radius:16px;margin-bottom:10px;background:var(--card);overflow:clip;scroll-margin-top:62px}
 .markSura summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:12px 14px;cursor:pointer;list-style:none;min-height:52px}
 .markSura summary::-webkit-details-marker{display:none}
-.markSura[open] summary{background:#e8eddc}
+.markSura[open] summary{background:var(--soft)}
 .suraName{display:flex;align-items:center;gap:8px;min-width:0}
 .suraName b{font-size:19px}
 .suraName svg{width:18px;height:18px;color:var(--gold);transform:rotate(90deg);transition:transform .15s;flex:none}
@@ -35,4 +35,4 @@
 .mistake b{flex:none;background:#fae5e1;color:#a32c23;border-radius:10px;padding:0 7px;font-size:13px}
 .mistakeNote{color:var(--muted);font-size:13px;padding-inline-start:22px;overflow-wrap:anywhere}
 .markRow>svg{flex:none;width:16px;height:16px;color:#a5b0a6}
-@media(hover:hover){.markRow:hover{background:#f5faf7}}
+@media(hover:hover){.markRow:hover{background:#faf3df}}
