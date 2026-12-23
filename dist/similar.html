@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#103f38">
+<title>مراجعة المتشابهات | مصحف المعلّم</title>
+<link rel="stylesheet" href="style.css?v=check1"><link rel="stylesheet" href="review.css?v=turn1"><link rel="stylesheet" href="similar.css?v=1">
+<script defer src="similar.js?v=1"></script>
+<header><div class="cap"><a href="./?debug=all" id="back">→ الفحص</a><h1>المتشابهات</h1><button id="files" disabled>إرسال النتائج</button></div></header>
+<div class="wrap">
+ <section class="track">
+  <div class="bar"><strong id="rate">تحميل المتشابهات…</strong><button id="nextOpen" hidden>أول ما تبقّى ←</button></div>
+  <progress id="progress" max="1" value="0"></progress>
+ </section>
+ <div class="bar pageControl">
+  <button id="prev" aria-label="الصفحة السابقة">→</button>
+  <form id="jump"><label for="pageInput">الصفحة</label> <input id="pageInput" value="١" maxlength="3" inputmode="numeric" autocomplete="off"> <button type="submit">اذهب</button></form>
+  <button id="next" aria-label="الصفحة التالية">←</button>
+ </div>
+ <div id="error" role="alert"></div>
+ <section class="panel" id="card" hidden>
+  <div class="bar small"><strong id="where"></strong><span id="state"></span></div>
+  <div class="verse"><div class="verseName" id="nameA"></div><div class="verseText" id="textA"></div></div>
+  <div class="verse"><div class="verseName" id="nameB"></div><div class="verseText" id="textB"></div></div>
+  <div class="legend"><span><i class="word changed"></i>كلمة مختلفة</span><span><i class="word voweled"></i>اختلاف في الحركات</span></div>
+  <button id="whole" class="link">عرض الآيتين كاملتين</button>
+  <div class="verdicts"><button data-verdict="y" class="primary">متشابه</button><button data-verdict="n">ليس متشابهًا</button><button data-verdict="?">لاحقًا</button></div>
+  <textarea id="note" aria-label="ملاحظة" rows="1" maxlength="200" placeholder="ملاحظة (اختياري)"></textarea>
+  <div class="bar foot"><button id="before">→ السابق</button><button id="undo">إلغاء القرار</button><button id="after">التالي ←</button></div>
+ </section>
+ <section class="panel" id="empty" hidden></section>
+ <label class="sample"><input type="checkbox" id="showSure">إظهار المتشابهات المؤكّدة أيضًا</label>
+ <details class="panel" id="missing"><summary>أضف متشابهًا لم يظهر هنا</summary>
+  <form id="add">
+   <div class="pick"><select id="suraA" aria-label="سورة الآية الأولى"></select><input id="ayaA" aria-label="رقم الآية الأولى" placeholder="الآية" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+   <div class="pick"><select id="suraB" aria-label="سورة الآية الثانية"></select><input id="ayaB" aria-label="رقم الآية الثانية" placeholder="الآية" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+   <button class="primary">إضافة</button>
+  </form>
+  <div id="added"></div>
+ </details>
+ <p class="notice">تُحفظ قراراتك في هذا المتصفّح فقط، ولا تغيّر المصحف أو علامات الطلاب.</p>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="fileDialog">
+ <div class="dialogTop"><h2>إرسال النتائج</h2><button id="closeFiles">إغلاق ×</button></div>
+ <p id="summary"></p>
+ <button class="primary" id="copy">نسخ النتائج</button>
+ <p>الصق النص في المحادثة لتُدمج قراراتك. يشمل النص كل قراراتك وملاحظاتك، ولا يحتوي على بيانات الطلاب. يمكنك إرساله أكثر من مرّة.</p>
+ <textarea id="result" dir="ltr" readonly rows="4" aria-label="نص النتائج"></textarea>
+ <details><summary>استعادة نتائج منسوخة</summary>
+  <textarea id="paste" dir="ltr" rows="3" aria-label="الصق نص النتائج"></textarea><button id="restore">استعادة</button>
+ </details>
+ <p id="fileStatus" role="status"></p>
+</dialog>
+</html>

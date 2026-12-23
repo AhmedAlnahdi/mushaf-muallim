@@ -466,7 +466,8 @@ function refresh(){
  $('exportCircles').hidden=!checking;
  if(checking)updateCircleCount();
  $('recent').hidden=$('mobileLog').hidden=checking;
- if(checking)$('debugInfo').textContent=(pin===-1?'كل الملاحظات':tools[pin])+' · المس كلمة لضبط دوائرها · دون تسجيل أخطاء';
+ if(checking)$('similar').href=(shared.enabled?'/api/similar':'similar.html')+'?page='+current;
+ if(checking)$('debugText').textContent=(pin===-1?'كل الملاحظات':tools[pin])+' · المس كلمة لضبط دوائرها · دون تسجيل أخطاء';
  $('total').textContent=ar(history.length);$('counter').textContent=history.length?ar(history.length):'';
  $('undo').disabled=!history.some(e=>e.mine!==0);$('redo').disabled=!redo.length||noteFull(redo.at(-1));
  $('undo').hidden=$('redo').hidden=checking||reader;$('toolPanel').hidden=reader;document.body.classList.toggle('reading',reader);

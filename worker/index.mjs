@@ -241,11 +241,11 @@ export default {
  async fetch(request,env,ctx){
   const url=new URL(request.url),path=url.pathname;
   const inspecting=['/','/index','/index.html'].includes(path)&&['debug','book','page'].some(k=>url.searchParams.has(k));
-  if(inspecting||['/review','/review.html','/review.js','/api/review','/api/inspection.js','/inspection.js'].includes(path)){
+  if(inspecting||['/review','/review.html','/review.js','/api/review','/similar','/similar.html','/similar.js','/api/similar','/api/inspection.js','/inspection.js'].includes(path)){
    if(!isOwner(request,env))return new Response('Forbidden',{status:403,headers:{'Cache-Control':'private, no-store'}});
    if(!inspecting){
-    const html=['/review','/review.html','/api/review'].includes(path);
-    const file=html?'review.html':path.split('/').pop();
+    const name=path.split('/').pop(),html=!name.endsWith('.js');
+    const file=html&&!name.endsWith('.html')?name+'.html':name;
     const source=inspectionAssets[file];
     if(!source)return answer({},404);
     return new Response(source,{headers:{'Cache-Control':'private, no-store','Content-Type':html?'text/html; charset=utf-8':'text/javascript; charset=utf-8'}});

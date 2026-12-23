@@ -36,3 +36,7 @@ The same interaction groups U+0670 followed immediately by U+0653. A tap on eith
 The file alif-contours.json identifies the 64 visually inspected QPC V1 words with a continuous alif and maddah contour. Each record contains the filtered contour index and a digest of the original outline used to check the font edition. In build_review.py the union of the two proposed boxes matches that contour. The division into sub-boxes is approximate and adjustable. All affected words remain in the review queue with the same keys. Existing user decisions still take precedence. The updated proposals leave 327 missing positions in 325 words.
 
 After rebuilding the queue, run `python tools/fit_tanween.py` from the project root to adjust oversized closed dammatan proposals. It uses the arc and damma outlines of 2:10:8 as reference, with separate matching for the two shapes. It only changes the review proposals. The baseline inventory and any saved answers remain unchanged. The matches still need visual checking.
+
+## Similar verses (المتشابهات)
+
+Run `node tools/similar.mjs --write` to rebuild dist/check/similar.json from the page text. It holds identical verses (same), certain pairs (sure) and pairs for the owner to judge (review). The owner reviews them at similar.html, stores decisions locally under muallim.similar.1 and pastes the exported JSON for merging. Answers are keyed by the verse pair, so they survive a rebuild.

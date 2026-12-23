@@ -96,7 +96,7 @@ if(!process.argv.includes('--serve'))process.exit(0);
 createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,origin);
-  if(url.pathname.startsWith('/api/')||['/review.html','/review','/review.js','/inspection.js'].includes(url.pathname)){
+  if(url.pathname.startsWith('/api/')||['/review.html','/review','/review.js','/similar','/similar.html','/similar.js','/inspection.js'].includes(url.pathname)){
    const parts=[];
    for await(const part of req)parts.push(part);
    const who=req.headers.cookie==='teacher=b'?'b':'a';

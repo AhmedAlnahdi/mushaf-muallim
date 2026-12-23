@@ -5,7 +5,7 @@
   "workers_dev":true,
   "vars":{"OWNER_MODE":"secret"},
   "preview_urls":false,
-  "assets":{"directory":"./.build/client","binding":"ASSETS","run_worker_first":["/","/index","/index.html","/api/*","/review","/review.js","/review.html","/inspection.js","/check/*"]},
+  "assets":{"directory":"./.build/client","binding":"ASSETS","run_worker_first":["/","/index","/index.html","/api/*","/review","/review.js","/review.html","/similar","/similar.js","/similar.html","/inspection.js","/check/*"]},
   "triggers":{"crons":["0 20 * * *"]},
   "ratelimits":[{"name":"LOGIN","namespace_id":"27081","simple":{"limit":10,"period":60}}],
   "d1_databases":[{"binding":"DB","database_name":"mushaf-muallim-db"},{"binding":"BACKUPS","database_name":"mushaf-muallim-backups"}]

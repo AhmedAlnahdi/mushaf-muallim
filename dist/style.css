@@ -243,6 +243,8 @@ html{scrollbar-gutter:stable}
 #debug{border:1px solid #c6d6cb;background:#fffdf7;color:#155948;font-size:12px;padding:7px 9px;font-weight:bold;white-space:nowrap}
 #debug[aria-pressed=true]{background:#855724;border-color:#855724;color:white}
 #debugInfo{font-size:12px;text-align:center;padding:6px;background:#fff1d8;color:#67451f;border:1px solid #d6bd8e;border-radius:9px;margin-bottom:7px}
+#debugInfo:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#debugInfo a{flex:none;color:white;background:var(--green);border-radius:8px;padding:6px 10px;text-decoration:none}
 .checking #inspection svg{height:205px}
 .checking #wordFirst:after{content:"الكل"}
 .checking #wordFirst[aria-pressed=true]{background:#116956;color:white}

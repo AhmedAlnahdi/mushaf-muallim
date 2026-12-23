@@ -33,7 +33,9 @@ for(const who of [second,third]){
 }
 await call('/api/marks?pupil=23',third,{...mark,uid:crypto.randomUUID()});
 assert.equal((await (await call('/api/marks?pupil=23',second)).json()).changes[0].author,'المعلم الثالث');
-for(const path of ['/api/backups?key=now','/api/teacher','/api/inspection.js','/?debug=all','/review'])await call(path,second,null,403);
+for(const path of ['/api/backups?key=now','/api/teacher','/api/inspection.js','/?debug=all','/review','/similar','/similar.js','/api/similar'])await call(path,second,null,403);
+assert.match(await (await call('/api/similar?page=9',owner)).text(),/<base href="\/">/);
+assert.match((await call('/similar.js',owner)).headers.get('content-type'),/javascript/);
 await call('/api/teacher',second,{action:'revoke',id:teacher.id},403);
 await call('/api/import',second,backup,403);
 await call('/api/students',second,{id:22,action:'remove',version:1},403);
