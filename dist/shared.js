@@ -109,7 +109,7 @@ const shared=(()=>{
   const optimistic={...e,removed:Number(deleted)};
   records.set(e.uid,optimistic);
   const op={uid:e.uid,page:p,action:fresh?'add':deleted?'remove':'restore',optimistic};
-  if(fresh)op.mark={id:e.id,t:e.t,p:eventPosition(e),topic:e.topic,note:e.note};
+  if(fresh)op.mark={id:e.id,t:e.t,p:eventPosition(e),topic:e.topic,note:e.note,...(e.t===6&&{ink:e.ink})};
   const durable=protection.persist(student,op);
   queue.push(op);
   undoable.set(p,marks.redo.map(i=>marks.removed[i].uid));

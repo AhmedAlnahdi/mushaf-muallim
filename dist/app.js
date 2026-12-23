@@ -19,6 +19,8 @@ const lines={
 function ico(k){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?3:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+lines[k]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=ico(i.dataset.icon));
 const tools=['كلمة','حركة','نسيان','زيادة','تجويد','ملاحظة'], icons=['word','haraka','skip','add','taj','note'];
+// Drawings are recorded from the enlarged word, so they need no toolbar button.
+const kinds=[...tools,'رسم'];
 const hints=['المس الكلمة لوضع خط تحتها.','المس الكلمة لاختيار الحركة.','المس أول كلمة نسيها الطالب.','المس الكلمة التي جاءت الزيادة قبلها.','المس الكلمة لتسجيل تصحيح التجويد.','المس الكلمة لكتابة ملاحظة للطالب.'];
 const names={ا:'الألف',أ:'الهمزة',إ:'الهمزة',آ:'الألف',ء:'الهمزة',ئ:'الهمزة',ؤ:'الهمزة',ٱ:'همزة الوصل',ب:'الباء',ت:'التاء',ة:'التاء المربوطة',ث:'الثاء',ج:'الجيم',ح:'الحاء',خ:'الخاء',د:'الدال',ذ:'الذال',ر:'الراء',ز:'الزاي',س:'السين',ش:'الشين',ص:'الصاد',ض:'الضاد',ط:'الطاء',ظ:'الظاء',ع:'العين',غ:'الغين',ف:'الفاء',ق:'القاف',ك:'الكاف',ل:'اللام',م:'الميم',ن:'النون',ه:'الهاء',و:'الواو',ي:'الياء',ى:'الألف المقصورة'};
 const signs={'۠':'صفر مستطيل','ۭ':'ميم الإقلاب','ۧ':'ياء صغيرة علوية','۪':'علامة الإمالة','۬':'علامة خاصة','ۨ':'نون صغيرة','َ':'فتحة','ُ':'ضمة','ِ':'كسرة','ّ':'شدّة','ۡ':'سكون','ْ':'صفر مستدير','ً':'تنوين فتح','ٗ':'تنوين فتح','ٖ':'تنوين كسر','ٍ':'تنوين كسر','ٞ':'تنوين ضم','ٌ':'تنوين ضم','ٰ':'ألف صغيرة','ٓ':'علامة المدّ','ۢ':'ميم الإقلاب','ۦ':'ياء صغيرة','ۥ':'واو صغيرة'};
@@ -83,7 +85,7 @@ function choose(k){
  pin=k;shown=true;
  $('wordFirst').setAttribute('aria-pressed',pin===-1);
  $('tools').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===pin));
- $('guide').textContent=pin===-1?'المس كلمة في المصحف لتحديد الخطأ، أو اختر أداة لتثبيتها.':hints[pin]+' اضغط الأداة مرة أخرى لإلغاء التثبيت.';
+ $('guide').textContent=pin===-1?'المس كلمة في المصحف لتحديد الخطأ أو الرسم عليها، أو اختر أداة لتثبيتها.':hints[pin]+' اضغط الأداة مرة أخرى لإلغاء التثبيت.';
  if(checking)$('guide').textContent='اختر نوعًا لعرضه وحده، أو المس كلمة لتكبيرها. لا يُسجّل الفحص أي خطأ.';
  if(words)refresh();
 }
@@ -95,11 +97,12 @@ function description(e){
  if(e.t===1)return markName(words.get(e.id),e.p);
  if(e.t===2)return 'نسيان التكملة';
  if(e.t===3)return e.p===1?'زيادة بعد الكلمة':'زيادة قبل الكلمة';
+ if(e.t===6)return 'رسم';
  if(e.t===4&&e.topic)return 'تجويد · '+e.topic;
  return ['خطأ في الكلمة','','','','تجويد','ملاحظة'][e.t];
 }
 const eventPosition=e=>e.t===1?Harakat.canonical(words.get(e.id).text,e.p):e.p;
-const groupKey=e=>JSON.stringify([e.id,e.t,eventPosition(e),e.topic||'',e.t===5?(e.note||'').normalize('NFC').trim().replace(/\s+/gu,' '):'']);
+const groupKey=e=>JSON.stringify([e.id,e.t,eventPosition(e),e.topic||'',e.t===5?(e.note||'').normalize('NFC').trim().replace(/\s+/gu,' '):e.t===6?e.ink:'']);
 function aggregate(arr){
  let m=new Map();
  for(let e of arr){let k=groupKey(e);m.set(k,{...e,p:eventPosition(e),count:(m.get(k)?.count||0)+1})}
@@ -140,6 +143,7 @@ function save(changed){
  refresh();
 }
 function record(w,t,p=0,topic='',note=''){
+ commitDrawing();
  let event={id:w.id,t,p,topic,note,time:Date.now()};
  if(noteFull(event)){D.close();notify(noteLimitMessage);return}
  history.push(event);redo=[];shown=true;
@@ -148,6 +152,111 @@ function record(w,t,p=0,topic='',note=''){
  const msg=t===5?'حُفظت الملاحظة':n===2?'تكرّر الخطأ · علامة عريضة':'سُجّل الخطأ · '+description(event);
  notify(local?msg:'التخزين غير متاح، العلامات مؤقتة فقط');
 }
+// Freehand strokes use the word's own coordinates, in tens of units: "colour x,y dx,dy …;…"
+const inkColors=['#be3129','#1564ad','#2b2b2b','#7b3fa0'],inkNames=['أحمر','أزرق','أسود','بنفسجي'],inkLimit=3000;
+let drawing=null,inkColor=0;
+function simplify(points,tolerance){
+ if(points.length<3)return points;
+ const a=points[0],b=points.at(-1),length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+ let far=0,index=0;
+ points.forEach((p,i)=>{
+  const d=length?Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/length:Math.hypot(p[0]-a[0],p[1]-a[1]);
+  if(d>far){far=d;index=i}
+ });
+ return far>tolerance?[...simplify(points.slice(0,index+1),tolerance).slice(0,-1),...simplify(points.slice(index),tolerance)]:[a,b];
+}
+function encodeStroke(points,color){
+ for(let tolerance=14;;tolerance*=1.6){
+  let x=0,y=0;
+  const text=color+simplify(points,tolerance).map(p=>{
+   const u=Math.round(p[0]/10),v=Math.round(p[1]/10),step=' '+(u-x)+','+(v-y);
+   x=u;y=v;return step;
+  }).join('');
+  if(text.length<=inkLimit)return text;
+ }
+}
+function strokeArt(ink){
+ return String(ink||'').split(';').map(stroke=>{
+  const [color,...steps]=stroke.split(' ');
+  let x=0,y=0;
+  const points=steps.map(step=>{const [u,v]=step.split(',').map(Number);x+=u*10;y+=v*10;return [x,y]});
+  if(points.length<2||!points.flat().every(Number.isFinite))return '';
+  let path='M'+points[0];
+  for(let i=1;i<points.length-1;i++)path+='Q'+points[i]+' '+(points[i][0]+points[i+1][0])/2+' '+(points[i][1]+points[i+1][1])/2;
+  return '<path d="'+path+'L'+points.at(-1)+'" stroke="'+(inkColors[color]||inkColors[0])+'"/>';
+ }).join('');
+}
+const strokeGroup=art=>'<g fill="none" stroke-width="80" stroke-linecap="round" stroke-linejoin="round">'+art+'</g>';
+// One visit to the enlarged word is one record, however many strokes it contains.
+function commitDrawing(){
+ const pending=drawing;drawing=null;
+ if(!pending?.strokes.length||reader||words.get(pending.w.id)!==pending.w)return;
+ const event={id:pending.w.id,t:6,p:0,topic:'',note:'',ink:pending.strokes.join(';'),time:Date.now()};
+ history.push(event);redo=[];shown=true;
+ save(event);notify(local?'حُفظ الرسم':'التخزين غير متاح، العلامات مؤقتة فقط');
+}
+function drawingPad(w){
+ const svg=content.querySelector('.wordView svg'),{x,y,width,height}=svg.viewBox.baseVal;
+ const left=x-250,right=x+width+250,bottom=y+height;
+ svg.setAttribute('viewBox',[left,y,right-left,height].join(' '));
+ svg.insertAdjacentHTML('afterbegin','<rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="'+height+'" rx="160" fill="#fffdf5"/>');
+ svg.insertAdjacentHTML('beforeend',strokeGroup('<g></g><path/>'));
+ const [done,live]=svg.lastElementChild.children;
+ const state=drawing={w,strokes:[]};
+ const pens=content.querySelectorAll('[data-pen]'),undo=$('undoStroke');
+ function refreshPad(){done.innerHTML=strokeArt(state.strokes.join(';'));undo.disabled=!state.strokes.length}
+ function choosePen(n){inkColor=n;pens.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pen===n))}
+ pens.forEach(b=>b.onclick=()=>choosePen(+b.dataset.pen));
+ undo.onclick=()=>{state.strokes.pop();refreshPad()};
+ $('drawn').onclick=()=>{commitDrawing();D.close()};
+ choosePen(inkColor);refreshPad();
+ let points=null,pointer;
+ const point=e=>{
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  return [Math.min(right,Math.max(left,p.x)),Math.min(bottom,Math.max(y,p.y))];
+ };
+ svg.addEventListener('pointerdown',e=>{
+  if(points||e.button!==0)return;
+  e.preventDefault();pointer=e.pointerId;
+  try{svg.setPointerCapture(pointer)}catch{}
+  points=[point(e)];
+ });
+ svg.addEventListener('pointermove',e=>{
+  if(!points||e.pointerId!==pointer)return;
+  const steps=e.getCoalescedEvents?.()||[];
+  for(const step of steps.length?steps:[e])points.push(point(step));
+  live.setAttribute('stroke',inkColors[inkColor]);live.setAttribute('d','M'+points.join('L'));
+ });
+ function finish(e){
+  if(!points||e.pointerId!==pointer)return;
+  const stroke=points;points=null;live.removeAttribute('d');
+  if(e.type==='pointercancel'||drawing!==state)return;
+  const size=k=>Math.max(...stroke.map(p=>p[k]))-Math.min(...stroke.map(p=>p[k]));
+  // Ignore a resting finger or a plain tap.
+  if(Math.max(size(0),size(1))*svg.getScreenCTM().a<6)return;
+  const text=encodeStroke(stroke,inkColor);
+  if([...state.strokes,text].join(';').length>inkLimit){
+   // A full record is saved and drawing continues in a new one.
+   commitDrawing();menu(w);
+   drawing.strokes.push(text);
+   $('undoStroke').disabled=false;
+   content.querySelector('.wordView svg').lastElementChild.firstElementChild.innerHTML=strokeArt(text);
+   return;
+  }
+  state.strokes.push(text);refreshPad();
+ }
+ svg.addEventListener('pointerup',finish);svg.addEventListener('pointercancel',finish);
+ // Safari needs this to keep the sheet still while a finger draws.
+ for(const type of ['touchstart','touchmove'])svg.addEventListener(type,e=>e.preventDefault(),{passive:false});
+}
+// The phone may close a background tab, so keep unfinished drawings first.
+function keepDrawing(){
+ const w=drawing?.strokes.length&&drawing.w;
+ if(!w)return;
+ commitDrawing();if(D.open)menu(w);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepDrawing()});
+window.addEventListener('pagehide',keepDrawing);
 // Preserve the slant of the long vowels, so a circle does not enclose a neighbouring dot.
 function ring(w,m,selecting=false,key=m[0]){
  const [p,x,y,b,h]=m, cx=x+b/2,cy=y+h/2;
@@ -168,6 +277,7 @@ function renderInk(w,events,onlyVowels=false){
  const low=events.some(v=>v.t===1&&targets.some(t=>t.p===v.p&&t.boxes.some(m=>m[2]+m[4]>y+height-100)));
  for(let e of events){
   if(onlyVowels&&e.t!==1)continue;
+  if(e.t===6){out+=strokeGroup(strokeArt(e.ink));continue}
   let sw=e.count>1?205:108,color=e.t===4?'#1564ad':e.t===5?'#14715c':'#be3129';
   let floor=Math.max(690,Math.min(1230,y+height+(low?358:223)));
   if(e.t===4&&events.some(v=>v.t===0))floor+=224;
@@ -315,6 +425,7 @@ $('redo').onclick=()=>{restore(redo.at(-1))};
 $('role').onclick=()=>{if(checking)toggleCheck(false);reader=!reader;shown=true;refresh()};
 $('toggle').onclick=()=>{shown=!shown;refresh();notify(shown?'العلامات ظاهرة':'العلامات مخفية')};
 function dialog(title,html,back=null){
+ commitDrawing();
  $('dialogTitle').textContent=title;$('back').disabled=!back;$('back').onclick=back;
  content.innerHTML=html;
  if(!D.open)D.showModal();
@@ -323,16 +434,18 @@ function dialog(title,html,back=null){
 }
 $('close').onclick=()=>D.close();
 D.onclick=e=>{if(e.target!==D)return;const r=D.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)D.close()};
-D.onclose=()=>{selected=null;document.querySelector('.selected')?.classList.remove('selected')};
+D.onclose=()=>{commitDrawing();selected=null;document.querySelector('.selected')?.classList.remove('selected')};
 function card(w,pick=false){
  return '<div class="wordView '+(pick?'pick':'')+'">'+sample(w,pick)+'</div><div class="ref">'+ref(w)+'</div>';
 }
 function menu(w){
+ commitDrawing();
  selected=w;
  const items=history.filter(e=>e.id===w.id);
  const all=[...words.values()], index=all.indexOf(w);
- dialog('تحديد الخطأ',card(w)+'<div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
- const box=content.querySelector('.wordView');
+ dialog('تحديد الخطأ',card(w)+'<div class="pens" role="group" aria-label="الرسم على الكلمة">'+inkColors.map((c,i)=>'<button data-pen="'+i+'" aria-label="قلم '+inkNames[i]+'" style="--pen:'+c+'"></button>').join('')+'<button id="undoStroke">تراجع</button><button id="drawn">تم</button></div><div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
+ const view=content.querySelector('.wordView'),box=content.querySelector('.ref');
+ view.classList.add('draw');box.classList.add('wordNav');
  for(const step of [-1,1]){
   const neighbour=all[index+step];
   if(!neighbour)continue;
@@ -342,6 +455,7 @@ function menu(w){
   box.append(b);
  }
  content.querySelectorAll('.tool').forEach(b=>b.onclick=()=>act(w,+b.dataset.t));
+ drawingPad(w);
  if(w.last&&pin===-1)content.querySelector('[data-t="3"]').lastChild.textContent='زيادة قبلها';
  if($('details'))$('details').onclick=()=>showHistory(w);
  if($('extra'))$('extra').onclick=()=>record(w,3,1);
@@ -479,10 +593,10 @@ function enableHold(doc){
 }
 enableHold(document);
 function recordRow(e,short=false,filter=null,inactive=false,choosing=false){
- const w=words.get(e.id),item=document.createElement(short?'button':'article');item.className='record';
+ const w=words.get(e.id),item=document.createElement(short?'button':'article');item.className='record'+(e.t===6?' drawn':'');
  if(e.mine!==0&&!reader&&!inactive&&!choosing)noteRows.set(item,{entry:e,filter});
  const time=new Date(e.time).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
- item.innerHTML=sample(w,false,true)+'<div class="body"><strong>'+safe(description(e))+'</strong><small>'+(e.author?safe(e.author)+' · ':'')+time+'</small>'+(e.note&&!short?'<p>'+safe(e.note)+'</p>':'')+'</div>';
+ item.innerHTML=(e.t===6?sample(w,false,false,[e]):sample(w,false,true))+'<div class="body"><strong>'+safe(description(e))+'</strong><small>'+(e.author?safe(e.author)+' · ':'')+time+'</small>'+(e.note&&!short?'<p>'+safe(e.note)+'</p>':'')+'</div>';
  if(!short){const a=document.createElement('small');a.textContent=ref(w);item.querySelector('.body').append(a)}
  if(!short&&!reader&&e.mine!==0){
   const b=document.createElement('button');b.className='change';
@@ -509,7 +623,7 @@ function showHistory(w,archive=false){
  for(const e of archive?cancelled:items)content.append(recordRow(e,false,w,archive));
 }
 $('viewLog').onclick=$('mobileLog').onclick=()=>showHistory();
-$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. يمكن تسجيل الخطأ أو الملاحظة نفسها مرتين فقط للكلمة نفسها لكل طالب. عند التكرار تصبح العلامة عريضة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من التسجيلات الملغاة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
+$('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. «تراجع» تحت الكلمة يلغي آخر خط قبل الحفظ.</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. يمكن تسجيل الخطأ أو الملاحظة نفسها مرتين فقط للكلمة نفسها لكل طالب. عند التكرار تصبح العلامة عريضة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من التسجيلات الملغاة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
 function setDestination(id,value){
  const select=$(id);
  // A placeholder lets the reader jump to the start of their current sura or juz.

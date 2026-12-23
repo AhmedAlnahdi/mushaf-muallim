@@ -20,12 +20,12 @@
   options('juz',list(30).map(i=>[i,ar(i)]));
   options('sura',catalogue.names.slice(1).map((name,i)=>[i+1,name]));
   options('page',list(604).map(i=>[i,ar(i)]));
-  options('kind',tools.map((t,i)=>[i,t]));
+  options('kind',kinds.map((t,i)=>[i,t]));
  }
  function group(rows){
   const map=new Map();
   for(const e of rows){
-   const key=JSON.stringify([e.page,e.id,e.t,e.p??0,e.topic||'',e.t===5?(e.note||'').normalize('NFC').trim().replace(/\s+/gu,' '):'']);
+   const key=JSON.stringify([e.page,e.id,e.t,e.p??0,e.topic||'',e.t===5?(e.note||'').normalize('NFC').trim().replace(/\s+/gu,' '):e.t===6?e.uid||e.ink:'']);
    let item=map.get(key);
    if(!item){
     item={...e,key,count:0,authors:new Set(),time:0};
@@ -70,14 +70,14 @@
    grid(numbers,j?pages:parts,j?'page':'juz',j?'صفحة':'جزء')+'</section>';
   if(!total)return html+'<p class="reportEmpty">لا توجد علامات ضمن هذا النطاق.</p>';
   html+='<div class="reportSplit"><section><h3>أنواع العلامات</h3>'+[...types].sort((a,b)=>b[1]-a[1]).map(([t,n])=>
-   '<button class="reportBar" data-kind="'+t+'">'+tools[t]+'<span><i style="width:'+100*n/total+'%"></i></span><b>'+ar(n)+'</b></button>').join('')+
+   '<button class="reportBar" data-kind="'+t+'">'+kinds[t]+'<span><i style="width:'+100*n/total+'%"></i></span><b>'+ar(n)+'</b></button>').join('')+
    '</section><section class="reportRank">'+(j?'':'<h3>أكثر الأجزاء علامات</h3>'+rank(parts,'juz','الجزء'))+'<h3>أكثر الصفحات علامات</h3>'+rank(pages,'page','ص')+'</section></div>';
   return html;
  }
  function row(g,i,print=false){
   const [s,v,w]=g.id.split(':').map(Number);
   const text=lexicon[g.id]||book[g.page]?.find(x=>x.id===g.id)?.text;
-  const name=tools[g.t]+(g.t===3?(g.p===1?' بعد الكلمة':' قبل الكلمة'):g.topic?' · '+safe(g.topic):'');
+  const name=kinds[g.t]+(g.t===3?(g.p===1?' بعد الكلمة':' قبل الكلمة'):g.topic?' · '+safe(g.topic):'');
   const ref=safe(catalogue.names[s])+' · آية '+ar(v)+' · كلمة '+ar(w)+' · ص '+ar(g.page);
   const meta=[day(g.time),...(print?[]:g.authors)].filter(Boolean).map(safe).join(' · ');
   const label='<span><strong>'+ref+'</strong><span>'+(text?safe(text)+' · ':'')+name+'</span>'+

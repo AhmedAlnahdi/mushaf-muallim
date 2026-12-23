@@ -17,6 +17,8 @@ function teacher(request){
  const author=(name||request.headers.get('oai-authenticated-user-email')?.split('@')[0]||'معلّم').slice(0,64);
  return {owner,author};
 }
+// Colour index, then x,y steps. See strokeArt in dist/app.js.
+const validInk=s=>typeof s==='string'&&s.length<=3000&&/^[0-3](?: -?\d{1,4},-?\d{1,4}){2,}(?:;[0-3](?: -?\d{1,4},-?\d{1,4}){2,})*$/.test(s);
 const next='(SELECT COALESCE(MAX(revision),0)+1 FROM marks)';
 const available='(SELECT COUNT(*) FROM marks WHERE pupil=? AND page=? AND grouping=? AND removed=0)<2';
 async function edit(db,user,pupil,body){
@@ -24,11 +26,11 @@ async function edit(db,user,pupil,body){
  if(typeof uid!=='string'||!/^[a-f0-9-]{36}$/.test(uid)||!integer(page,1,604))return answer({},400);
  let result;
  if(action==='add'){
-  const {id,t,p,topic,note}=body.mark||{};
-  if(typeof id!=='string'||!/^\d{1,3}:\d{1,3}:\d{1,3}$/.test(id)||!integer(t,0,5)||!integer(p,0,200)||
+  const {id,t,p,topic,note,ink}=body.mark||{};
+  if(typeof id!=='string'||!/^\d{1,3}:\d{1,3}:\d{1,3}$/.test(id)||!integer(t,0,6)||!integer(p,0,200)||(t===6?!validInk(ink)||p||topic||note:ink!==undefined)||
      typeof note!=='string'||note.length>400||typeof topic!=='string'||topic.length>60)return answer({},400);
-  const grouping=JSON.stringify([id,t,p,topic,t===5?note.normalize('NFC').trim().replace(/\s+/gu,' '):'']);
-  const payload=JSON.stringify({id,t,p,topic,note,time:Date.now()});
+  const grouping=JSON.stringify([id,t,p,topic,t===5?note.normalize('NFC').trim().replace(/\s+/gu,' '):t===6?uid:'']);
+  const payload=JSON.stringify({id,t,p,topic,note,ink,time:Date.now()});
   // The count and insert form a single SQLite statement even under concurrent taps.
   result=await db.prepare('INSERT OR IGNORE INTO marks(uid,pupil,page,owner,author,payload,grouping,revision) SELECT ?,?,?,?,?,?,?,'+next+' WHERE '+available)
    .bind(uid,pupil,page,user.owner,user.author,payload,grouping,pupil,page,grouping).run();

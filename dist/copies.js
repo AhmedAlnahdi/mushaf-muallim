@@ -207,7 +207,7 @@ const copies=(()=>{
   dialog('علامات '+studentName(),pages.length?'<div class="pageIndex"></div>':'<p>لا توجد علامات في هذا المصحف بعد.</p>');
   for(const p of pages){
    const records=p===current?history:shared.enabled?shared.page(p).active:(JSON.parse(localStorage.getItem(pageKey(p)))||previous[p]).active;
-   const categories=tools.filter((_,t)=>records.some(e=>e.t===t));
+   const categories=kinds.filter((_,t)=>records.some(e=>e.t===t));
    const b=document.createElement('button');
    b.innerHTML='<b>'+pageName(p)+'</b><small>'+categories.join('، ')+'</small><i>'+ico('left')+'</i>';
    b.onclick=()=>{D.close();navigate(p)};

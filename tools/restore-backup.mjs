@@ -14,7 +14,7 @@ export function restoreBackup(data,destination=':memory:'){
   assert.ok(Number.isInteger(m.page)&&m.page>=1&&m.page<=604);
   assert.ok([0,1].includes(m.removed)&&m.owner&&m.uid);
   const e=JSON.parse(m.payload);
-  assert.ok(typeof e.id==='string'&&Number.isInteger(e.t)&&e.t>=0&&e.t<=5);
+  assert.ok(typeof e.id==='string'&&Number.isInteger(e.t)&&e.t>=0&&e.t<=6);
   assert.ok(Array.isArray(JSON.parse(m.grouping)));
  }
  if(destination!==':memory:')closeSync(openSync(destination,'wx',0o600));
