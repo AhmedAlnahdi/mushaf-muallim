@@ -655,7 +655,7 @@ enableHold(document);
 function recordRow(e,short=false,filter=null,inactive=false,choosing=false){
  const w=words.get(e.id),item=document.createElement(short?'button':'article');item.className='record'+(e.t===6?' drawn':'');
  if(e.mine!==0&&!reader&&!inactive&&!choosing)noteRows.set(item,{entry:e,filter});
- const time=new Date(e.time).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ const time=new Date(e.time).toLocaleString('ar-EG',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
  item.innerHTML=(e.t===6?sample(w,false,false,[e]):sample(w,false,true))+'<div class="body"><strong>'+safe(description(e))+'</strong><small>'+(e.author?safe(e.author)+' · ':'')+time+'</small>'+(e.note&&!short?'<p>'+safe(e.note)+'</p>':'')+'</div>';
  if(!short){const a=document.createElement('small');a.textContent=ref(w);item.querySelector('.body').append(a)}
  if(!short&&!reader&&e.mine!==0){
