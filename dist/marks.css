@@ -25,7 +25,7 @@
 .markRow{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border-radius:0;padding:9px 12px;color:var(--ink);background:none;justify-content:flex-start}
 .markRow+.markRow{border-top:1px solid #edf0e8}
 .markWord{flex:none;width:104px;height:70px;background:#fffdf5;border:1px solid #eee7d3;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.markWord svg{width:96px;height:64px}
+.markWord svg{width:94px;height:56px;margin-top:6px;overflow:visible}
 .markBody{flex:1;min-width:0;display:grid;gap:3px}
 .markBody>small{color:var(--muted);font-size:12px}
 .mistakes{display:grid;gap:3px}
