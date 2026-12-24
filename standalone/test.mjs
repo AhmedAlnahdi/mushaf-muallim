@@ -52,7 +52,12 @@ for(let i=0;i<3;i++)await call('/api/marks?pupil=23',second,{...drawing,uid:cryp
 for(const ink of [undefined,'','<path>','9 1,2 3,4','0 1,2','0 1,2 3,4;','0 1,2'+' 3,4'.repeat(800)])
  await call('/api/marks?pupil=23',second,{...drawing,uid:crypto.randomUUID(),mark:{...drawing.mark,ink}},400);
 await call('/api/marks?pupil=23',second,{...mark,uid:crypto.randomUUID(),mark:{...mark.mark,ink:drawing.mark.ink}},400);
-const drawn=(await (await call('/api/marks?pupil=23',owner)).json()).changes.filter(e=>e.t===6);
+const labelled={...drawing,uid:crypto.randomUUID(),mark:{...drawing.mark,id:'1:1:2',topic:'حرف'}};
+await call('/api/marks?pupil=23',second,labelled);
+assert.equal((await (await call('/api/marks?pupil=23',owner)).json()).changes.find(e=>e.uid===labelled.uid).topic,'حرف');
+await call('/api/marks?pupil=23',second,{...labelled,uid:crypto.randomUUID(),mark:{...labelled.mark,topic:'x'.repeat(61)}},400);
+await call('/api/marks?pupil=23',second,{uid:labelled.uid,page:1,action:'remove'});
+const drawn=(await (await call('/api/marks?pupil=23',owner)).json()).changes.filter(e=>e.t===6&&!e.removed);
 assert.deepEqual(drawn.map(e=>e.ink),Array(3).fill(drawing.mark.ink));
 assert.equal((await (await call('/api/marks?pupil=23&after='+(drawn.at(-1).revision-1),third)).json()).changes[0].mine,0);
 await new Promise(resolve=>setTimeout(resolve,5));

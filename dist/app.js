@@ -97,7 +97,7 @@ function description(e){
  if(e.t===1)return markName(words.get(e.id),e.p);
  if(e.t===2)return 'نسيان التكملة';
  if(e.t===3)return e.p===1?'زيادة بعد الكلمة':'زيادة قبل الكلمة';
- if(e.t===6)return 'رسم';
+ if(e.t===6)return 'رسم'+(e.topic?' · '+e.topic:'');
  if(e.t===4&&e.topic)return 'تجويد · '+e.topic;
  return ['خطأ في الكلمة','','','','تجويد','ملاحظة'][e.t];
 }
@@ -156,6 +156,8 @@ function record(w,t,p=0,topic='',note=''){
 // Freehand strokes use the word's own coordinates, in tens of units: "colour x,y dx,dy …;…"
 const inkColors=['#be3129','#1564ad','#2b2b2b','#7b3fa0'],inkNames=['أحمر','أزرق','أسود','بنفسجي'],inkLimit=3000;
 let drawing=null,inkColor=0,thinInk=false;
+// What the drawing points at. Optional, and kept in the record's topic.
+const drawTopics=['حرف','حركة','شدّة','مدّ','غنّة','وقف','كلمة'];
 const ownDrawing=e=>e.t===6&&e.mine!==0;
 function simplify(points,tolerance){
  if(points.length<3)return points;
@@ -226,27 +228,27 @@ function inkRecords(strokes){
  return out;
 }
 // One visit to the enlarged word is one record, however many strokes it contains.
-const erased=d=>d.saved.filter(item=>item.strokes.join(';')!==item.e.ink&&history.includes(item.e));
+const erased=d=>d.saved.filter(item=>(item.strokes.join(';')!==item.e.ink||item.topic!==(item.e.topic||''))&&history.includes(item.e));
 const changedDrawing=()=>!!drawing&&(drawing.strokes.length>0||erased(drawing).length>0);
 function commitDrawing(){
  const pending=drawing;drawing=null;
  if(!pending||reader||words.get(pending.w.id)!==pending.w)return;
  const edits=erased(pending);
  if(!pending.strokes.length&&!edits.length)return;
- const add=(ink,old)=>{
-  const event={id:pending.w.id,t:6,p:0,topic:'',note:'',ink,time:old?.time||Date.now()};
+ const add=(ink,topic,old)=>{
+  const event={id:pending.w.id,t:6,p:0,topic,note:'',ink,time:old?.time||Date.now()};
   // The server copies the original date from the record this one replaces.
   if(old?.uid)event.from=old.uid;
   history.push(event);history.sort((a,b)=>a.time-b.time);save(event);
  };
  redo=[];shown=true;
  // Keep the complete original among the cancelled records.
- for(const {e,strokes} of edits){
+ for(const {e,strokes,topic} of edits){
   removed.push(e);history.splice(history.indexOf(e),1);save(e);
-  for(const ink of inkRecords(strokes))add(ink,e);
+  for(const ink of inkRecords(strokes))add(ink,topic,e);
  }
- for(const ink of inkRecords(pending.strokes))add(ink);
- notify(local?(pending.strokes.length?'حُفظ الرسم':'حُفظ المسح'):'التخزين غير متاح، العلامات مؤقتة فقط');
+ for(const ink of inkRecords(pending.strokes))add(ink,pending.topic);
+ notify(local?(pending.strokes.length?'حُفظ الرسم'+(pending.topic?' · '+pending.topic:''):'حُفظ التعديل'):'التخزين غير متاح، العلامات مؤقتة فقط');
 }
 function drawingPad(w){
  const svg=content.querySelector('.wordView svg'),{x,y,width,height}=svg.viewBox.baseVal;
@@ -258,13 +260,27 @@ function drawingPad(w){
   book[current].filter(n=>n!==w&&n.y===w.y&&n.x-w.x<right&&n.x-w.x+n.width>left).map(n=>'<g transform="translate('+(n.x-w.x)+' 0)">'+art(n)+'</g>').join('')+'</g>');
  svg.insertAdjacentHTML('beforeend',strokeGroup('<g></g><path/>'));
  const [done,live]=svg.lastElementChild.children;
- const saved=history.filter(e=>e.id===w.id&&ownDrawing(e)).map(e=>({e,strokes:e.ink.split(';')}));
- const state=drawing={w,strokes:[],saved},steps=[];
+ const saved=history.filter(e=>e.id===w.id&&ownDrawing(e)).map(e=>({e,strokes:e.ink.split(';'),topic:e.topic||''}));
+ const state=drawing={w,strokes:[],topic:'',saved},steps=[];
+ const topics=$('drawTopics');
+ // New strokes first. Without any, the choice belongs to the latest saved drawing.
+ const labelled=()=>state.strokes.length?state:saved.findLast(item=>item.strokes.length);
+ topics.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const item=labelled();
+  item.topic=item.topic===b.textContent?'':b.textContent;state.refresh();
+ });
  const pens=content.querySelectorAll('[data-pen]'),undo=$('undoStroke'),thin=$('thinPen'),eraser=$('eraser');
  let erasing=false;
  state.refresh=()=>{
   done.innerHTML=strokeArt([...saved.flatMap(item=>item.strokes),...state.strokes].join(';'));
   undo.disabled=!steps.length;
+  const item=labelled();
+  // While drawing, the kinds take the place of the tools and the sheet keeps its height, so the word never moves.
+  if(state.strokes.length&&!content.style.minHeight)content.style.minHeight=content.getBoundingClientRect().height+'px';
+  topics.hidden=!item;
+  content.querySelector('.choices').hidden=state.strokes.length>0;
+  topics.firstElementChild.textContent=item===state||saved.filter(i=>i.strokes.length).length<2?'ما نوع الخطأ؟ (اختياري)':'نوع الخطأ في آخر رسم محفوظ';
+  topics.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===item?.topic));
   eraser.disabled=!erasing&&!state.strokes.length&&!saved.some(item=>item.strokes.length);
  };
  // Undo covers strokes and erasing since the word was opened.
@@ -338,7 +354,8 @@ function drawingPad(w){
   const text=encodeStroke(stroke,inkColor+(thinInk?4:0));
   if([...state.strokes,text].join(';').length>inkLimit){
    // A full record is saved and drawing continues in a new one.
-   commitDrawing();menu(w);
+   const topic=state.topic;
+   commitDrawing();menu(w);drawing.topic=topic;
   }
   drawing.remember();drawing.strokes.push(text);drawing.refresh();
  }
@@ -525,7 +542,7 @@ $('toggle').onclick=()=>{shown=!shown;refresh();notify(shown?'العلامات �
 function dialog(title,html,back=null){
  commitDrawing();
  $('dialogTitle').textContent=title;$('back').disabled=!back;$('back').onclick=back;
- content.innerHTML=html;
+ content.innerHTML=html;content.style.minHeight='';
  if(!D.open)D.showModal();
  D.scrollTop=0;
  if(selected)document.querySelector('[data-key="'+selected.id+'"]')?.classList.add('selected');
@@ -541,7 +558,7 @@ function menu(w){
  selected=w;
  const items=history.filter(e=>e.id===w.id);
  const all=[...words.values()], index=all.indexOf(w);
- dialog('تحديد الخطأ',card(w,false,aggregate(items.filter(e=>!ownDrawing(e))))+'<div class="pens" role="group" aria-label="الرسم على الكلمة">'+inkColors.map((c,i)=>'<button data-pen="'+i+'" aria-label="قلم '+inkNames[i]+'" style="--pen:'+c+'"></button>').join('')+'<button id="thinPen">رفيع</button></div><div class="pens"><button id="undoStroke">تراجع</button><button id="eraser">ممحاة</button><button id="drawn">تم</button></div><div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
+ dialog('تحديد الخطأ',card(w,false,aggregate(items.filter(e=>!ownDrawing(e))))+'<div class="pens" role="group" aria-label="الرسم على الكلمة">'+inkColors.map((c,i)=>'<button data-pen="'+i+'" aria-label="قلم '+inkNames[i]+'" style="--pen:'+c+'"></button>').join('')+'<button id="thinPen">رفيع</button></div><div class="pens"><button id="undoStroke">تراجع</button><button id="eraser">ممحاة</button><button id="drawn">تم</button></div><div id="drawTopics" role="group" aria-label="نوع الخطأ في الرسم" hidden><small></small>'+drawTopics.map(t=>'<button>'+t+'</button>').join('')+'</div><div class="choices">'+toolButtons()+'</div>'+(w.last?'<button class="rowlink after" id="extra">زيادة بعد آخر كلمة في الآية</button>':'')+(items.length?'<button id="details" class="rowlink">سجلّ الكلمة · '+ar(items.length)+'</button>':''));
  const view=content.querySelector('.wordView'),box=content.querySelector('.ref');
  view.classList.add('draw');box.classList.add('wordNav');
  for(const step of [-1,1]){
@@ -722,7 +739,7 @@ function showDeleted(){
 }
 $('viewLog').onclick=$('mobileLog').onclick=()=>showHistory();
 $('help').onclick=$('more').onclick=$('mobileMore').onclick=()=>{
- dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. اختر «ممحاة» ثم مرّر إصبعك على الجزء الذي تريد مسحه من رسمك، واختر «رفيع» لخط أدقّ. «تراجع» تحت الكلمة يلغي آخر خطوة قبل الحفظ. لإرسال الصفحة صورةً اختر «مشاركة الصفحة».</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. إذا تكرّر الخطأ نفسه فسجّله كل مرة. تبقى على الصفحة علامة واحدة عريضة، ويحفظ سجلّ الكلمة تاريخ كل مرة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من زر ⋯ في القائمة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
+ dialog('مصحف المعلّم','<div class="about"><h3>كيف تسجّل الخطأ؟</h3><p>المس الكلمة ثم اختر نوع الخطأ. للتصحيح السريع اختر أداة قبل لمس الكلمة. تبقى الأداة مثبّتة حتى تضغطها مجدّدًا أو تعود إلى الاختيار التلقائي.</p><p>للرسم المس الكلمة ثم ارسم بإصبعك على صورتها المكبّرة، واختر نوع الخطأ إن شئت، ثم اضغط «تم». يظهر الرسم في مكانه على الصفحة، ويمكن حذفه من سجلّ الكلمة. اختر «ممحاة» ثم مرّر إصبعك على الجزء الذي تريد مسحه من رسمك، واختر «رفيع» لخط أدقّ. «تراجع» تحت الكلمة يلغي آخر خطوة قبل الحفظ. لإرسال الصفحة صورةً اختر «مشاركة الصفحة».</p><p>للنسيان اختر أول كلمة نسيها الطالب، وللزيادة اختر الكلمة التي تلت ما زاده. في آخر كلمة من الآية يمكنك تسجيل زيادة بعدها.</p><p>تُحسب الشدّة وحركتها علامة واحدة، وكذلك كلٌّ من الألف والواو والياء الصغيرة مع المدّ فوقها. المس أيّ جزء منهما لتسجيل الخطأ. إذا تكرّر الخطأ نفسه فسجّله كل مرة. تبقى على الصفحة علامة واحدة عريضة، ويحفظ سجلّ الكلمة تاريخ كل مرة. اضغط «تراجع» لإلغاء آخر تسجيل للطالب في هذا الوجه، أو اضغط مطوّلًا على الكلمة المعلَّمة أو الملاحظة ثم اختر «حذف». يمكنك أيضًا حذف تسجيل من السجلّ. يمكنك استعادتها من زر ⋯ في القائمة.</p><h3>نسخة تجريبية · حفص عن عاصم</h3><p>جميع صفحات مصحف المدينة. المس الهامش الأيسر للصفحة التالية والأيمن للسابقة، أو استخدم السهمين أسفل الصفحة. اضغط مطولًا للتنقّل بين عدة صفحات. للتنقّل استخدم السهمين أو اكتب رقم الصفحة واضغط إدخال، أو اختر السورة أو الجزء. مواضع الحركات تجريبية وتحتاج مراجعة المعلّم. '+(shared.enabled&&copies.active?'تظهر علامات المعلّمين في المصحف المشترك. يمكنك حذف علاماتك واستعادتها. انتظر ظهور «متزامن» قبل المغادرة.':'يُحفظ السجل في هذا المتصفّح فقط. عرض الطالب للمعاينة على الجهاز نفسه.')+'</p><h3>المصادر</h3><p>خطوط مصحف المدينة لمجمع الملك فهد لطباعة المصحف الشريف عبر <a href="https://github.com/nuqayah/qpc-fonts">QPC V1</a>، وبيانات الكلمات من <a href="https://quran.com">Quran.com</a>. خط الواجهة <a href="Noto-License.txt">Noto Sans Arabic</a>.</p></div>');
  if(reader||checking||!removed.length)return;
  const b=document.createElement('button');b.className='rowlink';b.id='deleted';
  b.textContent='العلامات المحذوفة من هذه الصفحة ('+ar(removed.length)+')';

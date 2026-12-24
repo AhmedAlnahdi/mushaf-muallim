@@ -27,7 +27,7 @@ async function edit(db,user,pupil,body){
  let result;
  if(action==='add'){
   const {id,t,p,topic,note,ink}=body.mark||{};
-  if(typeof id!=='string'||!/^\d{1,3}:\d{1,3}:\d{1,3}$/.test(id)||!integer(t,0,6)||!integer(p,0,200)||(t===6?!validInk(ink)||p||topic||note:ink!==undefined)||
+  if(typeof id!=='string'||!/^\d{1,3}:\d{1,3}:\d{1,3}$/.test(id)||!integer(t,0,6)||!integer(p,0,200)||(t===6?!validInk(ink)||p||note:ink!==undefined)||
      typeof note!=='string'||note.length>400||typeof topic!=='string'||topic.length>60)return answer({},400);
   const grouping=JSON.stringify([id,t,p,topic,t===5?note.normalize('NFC').trim().replace(/\s+/gu,' '):t===6?uid:'']);
   // After erasing part of a drawing, keep the date of the teacher's own original.
